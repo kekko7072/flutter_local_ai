@@ -1060,3 +1060,26 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md)
 before opening a pull request. Contributors must be people: AI agents (Claude,
 Codex, Copilot and the like) cannot be commit authors, committers or
 co-authors, and CI rejects commits that name one.
+
+### Observe browser context eviction
+
+Chrome can evict earlier conversation turns when its context window fills.
+Subscribe before generating to detect this on a `LocalAiSession`:
+
+```dart
+final subscription = session.contextOverflows.listen((event) {
+  print('Context evicted: ${event.usageBefore} -> ${event.usageAfter}');
+});
+final used = await session.contextUsage();
+final limit = await session.tokenLimit();
+// Generate turns as usual, then clean up the listener when finished.
+await subscription.cancel();
+```
+
+Usage is the browser's current retained context, excluding unsent query chunks;
+it is null on hosts that cannot report it. Current Chrome names are preferred,
+with `inputUsage` and `quotaoverflow` supported on older builds. Events work
+with ordinary, streaming, and structured responses. `usageBefore` is sampled
+before the generating call; `usageAfter` is sampled at event dispatch, not at
+turn completion. Either can be null, and neither identifies which messages
+were removed. An oversized prompt rejection alone is not an eviction event.

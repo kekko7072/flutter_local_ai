@@ -66,6 +66,107 @@ void main() {
   setUp(FakeLanguageModel.uninstall);
   tearDown(FakeLanguageModel.uninstall);
 
+  group('context monitoring', () {
+    for (final legacy in [false, true]) {
+      for (final mode in ['response', 'stream', 'structured']) {
+        test('overflow in $mode, legacy=$legacy', () async {
+          final member = legacy ? 'inputUsage' : 'contextUsage';
+          final name = legacy ? 'quotaoverflow' : 'contextoverflow';
+          late FakeSession fake;
+          fake = FakeSession(
+            contextMembers: {member: 100, if (!legacy) 'inputUsage': 999},
+            overflowMembers: legacy
+                ? ['onquotaoverflow']
+                : ['oncontextoverflow', 'onquotaoverflow'],
+            onPrompt: (_) {
+              fake.overflow(name, usageMember: member);
+              return '{}';
+            },
+            streamChunks: (_) {
+              fake.overflow(name, usageMember: member);
+              return ['ok'];
+            },
+          );
+          final host = await openSession(
+            FakeLanguageModel(create: ([options]) => fake),
+          );
+          expect(await host.contextUsage(sessionId: 1), 100);
+          expect(fake.listeners.keys, [name]);
+          final events = <LocalAiContextOverflowEvent>[];
+          final sub = host.events.listen((event) {
+            if (event is LocalAiContextOverflowEvent) events.add(event);
+          });
+          addTearDown(sub.cancel);
+          if (mode == 'stream') {
+            final turn = _Turn(host, 1);
+            await host.generateResponseAsync(1);
+            await turn.finished;
+            await turn.dispose();
+          } else if (mode == 'structured') {
+            await host.generateStructuredResponse(
+              sessionId: 1,
+              schemaJson: '{}',
+            );
+          } else {
+            await host.generateResponse(1);
+          }
+          await Future<void>.delayed(Duration.zero);
+          expect(events, hasLength(1));
+          expect(events.single.sessionId, 1);
+          expect(events.single.usageBefore, 100);
+          expect(events.single.usageAfter, 80);
+          expect(await host.contextUsage(sessionId: 1), 80);
+          if (mode == 'structured') {
+            await host.closeModel();
+          } else {
+            await host.closeSession(1);
+          }
+          expect(fake.listeners, isEmpty);
+          fake.overflow(name);
+          await Future<void>.delayed(Duration.zero);
+          expect(events, hasLength(1));
+          await expectLater(host.contextUsage(sessionId: 1), throwsStateError);
+        });
+      }
+    }
+
+    test('missing and non-finite usage remain unknown', () async {
+      for (final values in <Map<String, double>>[
+        {},
+        {'contextUsage': double.infinity},
+        {'inputUsage': double.nan},
+      ]) {
+        final host = await openSession(
+          FakeLanguageModel(
+            create: ([options]) => FakeSession(contextMembers: values),
+          ),
+        );
+        expect(await host.contextUsage(sessionId: 1), isNull);
+        await host.closeModel();
+      }
+    });
+
+    test('an oversized prompt rejection does not report eviction', () async {
+      final host = await openSession(
+        FakeLanguageModel(
+          create: ([options]) => FakeSession(
+            promptRejectsWith: (
+              'QuotaExceededError',
+              'The input is too large.',
+            ),
+          ),
+        ),
+      );
+      final events = <LocalAiHostEvent>[];
+      final sub = host.events.listen(events.add);
+      addTearDown(sub.cancel);
+      await expectLater(host.generateResponse(1), throwsA(anything));
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<LocalAiContextOverflowEvent>(), isEmpty);
+      await host.closeModel();
+    });
+  });
+
   group('streaming', () {
     test('emits each delta then a single done event', () async {
       final host = await openSession(

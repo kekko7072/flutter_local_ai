@@ -272,6 +272,30 @@ sealed class LocalAiHostEvent {
   const LocalAiHostEvent();
 }
 
+/// The browser reported that it evicted earlier conversation context.
+/// Usage snapshots do not identify which messages were removed.
+class LocalAiContextOverflowEvent extends LocalAiHostEvent {
+  const LocalAiContextOverflowEvent({
+    required this.sessionId,
+    this.usageBefore,
+    this.usageAfter,
+  });
+
+  final int sessionId;
+
+  /// Usage immediately before the generating call (not before each eviction).
+  final int? usageBefore;
+
+  /// Usage when the browser dispatched the event, not the final turn usage.
+  final int? usageAfter;
+}
+
+/// Optional host support for reading the context currently retained.
+/// Keeps existing third-party LocalAiHost implementations compatible.
+abstract interface class LocalAiContextUsageHost {
+  Future<int?> contextUsage({required int sessionId});
+}
+
 /// A slice of generated text. [partialResult] is a delta, not the running
 /// total, and [done] marks the final event of a generation.
 class LocalAiTokenEvent extends LocalAiHostEvent {

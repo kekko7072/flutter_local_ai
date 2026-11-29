@@ -75,6 +75,7 @@ extension type PromptSession._(JSObject _) implements JSObject {
   /// The name earlier builds shipped, kept only as a fallback; gate on
   /// [PromptSessionMembers.hasInputQuota].
   external double get inputQuota;
+  external double get contextUsage;
   external double get inputUsage;
 }
 
@@ -96,6 +97,34 @@ extension PromptSessionMembers on PromptSession {
 
   /// `'inputQuota' in session` — the legacy name of `contextWindow`.
   bool get hasInputQuota => has('inputQuota');
+}
+
+/// Current usage, with legacy fallback; unknown values are never estimates.
+int? readContextUsage(PromptSession session) {
+  final value = session.has('contextUsage')
+      ? session.contextUsage
+      : session.has('inputUsage')
+      ? session.inputUsage
+      : null;
+  return value != null && value.isFinite && value >= 0 ? value.round() : null;
+}
+
+/// Installs one event name, preferring the current browser surface.
+/// Returns a disposer retaining the exact JS callback identity.
+void Function() listenForContextOverflow(
+  PromptSession session,
+  void Function() onOverflow,
+) {
+  final name = session.has('oncontextoverflow')
+      ? 'contextoverflow'
+      : session.has('onquotaoverflow')
+      ? 'quotaoverflow'
+      : null;
+  if (name == null || !session.has('addEventListener')) return () {};
+  final listener = ((JSObject event) => onOverflow()).toJS;
+  session.callMethod('addEventListener'.toJS, name.toJS, listener);
+  return () =>
+      session.callMethod('removeEventListener'.toJS, name.toJS, listener);
 }
 
 /// Cancels an in-flight `create` / `prompt` / `promptStreaming` (passed as

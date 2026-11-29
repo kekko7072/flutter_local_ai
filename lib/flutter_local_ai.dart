@@ -19,6 +19,8 @@ export 'src/session/local_ai_host_api.dart'
         LocalAiGenerationOverrides,
         LocalAiHost,
         LocalAiHostEvent,
+        LocalAiContextOverflowEvent,
+        LocalAiContextUsageHost,
         LocalAiTokenEvent,
         LocalAiErrorEvent,
         LocalAiDownloadProgressEvent,

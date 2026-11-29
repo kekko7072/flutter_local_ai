@@ -23,6 +23,38 @@ void main() {
   Future<LocalAiModel> newModel({bool supportImage = false}) =>
       LocalAiModel.create(supportImage: supportImage, host: host);
 
+  test(
+    'context monitoring filters sessions and supports multiple listeners',
+    () async {
+      final model = await newModel();
+      final first = await model.openSession();
+      final second = await model.openSession();
+      expect(await first.contextUsage(), isNull);
+      final events = <LocalAiContextOverflowEvent>[];
+      final otherListener = <LocalAiContextOverflowEvent>[];
+      final sub = first.contextOverflows.listen(events.add);
+      final sub2 = first.contextOverflows.listen(otherListener.add);
+      host.emit(LocalAiContextOverflowEvent(sessionId: second.sessionId));
+      host.emit(
+        LocalAiContextOverflowEvent(
+          sessionId: first.sessionId,
+          usageBefore: 100,
+          usageAfter: 80,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(events, hasLength(1));
+      expect(events.single.usageAfter, 80);
+      expect(otherListener, events);
+      await sub.cancel();
+      await sub2.cancel();
+      await first.close();
+      await expectLater(first.contextUsage(), throwsStateError);
+      expect(() => first.contextOverflows, throwsStateError);
+      await model.close();
+    },
+  );
+
   group('sessions', () {
     test('each session gets a distinct id, never reused after close', () async {
       final model = await newModel();

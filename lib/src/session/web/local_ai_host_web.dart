@@ -14,6 +14,14 @@ class _WebSession {
   _WebSession(this.session);
 
   final PromptSession session;
+  int? usageBefore;
+  void Function()? removeOverflowListener;
+
+  void destroy() {
+    removeOverflowListener?.call();
+    session.destroy();
+  }
+
   final StringBuffer transcript = StringBuffer();
 
   /// The controller behind the generation currently running, or null when the
@@ -32,6 +40,7 @@ class _WebSession {
 
   /// Takes the generation slot for [controller].
   void reserve(AbortController controller) {
+    usageBefore = readContextUsage(session);
     inFlight = controller;
     _turnDone = Completer<void>();
   }
@@ -70,7 +79,7 @@ class _WebSession {
 /// option is behind an experimental flag and does not reliably route), but it
 /// *does* support schema-constrained output via `responseConstraint`, which
 /// Android cannot do.
-class WebLocalAiHost implements LocalAiHost {
+class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
   /// [hasUserActivation] defaults to [hasTransientUserActivation]; tests
   /// replace it because a test runner never has a real user gesture.
   WebLocalAiHost({bool Function()? hasUserActivation})
@@ -248,7 +257,7 @@ class WebLocalAiHost implements LocalAiHost {
   @override
   Future<void> closeModel() async {
     for (final session in _sessions.values) {
-      session.session.destroy();
+      session.destroy();
     }
     _sessions.clear();
   }
@@ -294,9 +303,19 @@ class WebLocalAiHost implements LocalAiHost {
       topK: clampedTopK,
       expectedInputTypes: _supportImage ? const ['text', 'image'] : null,
     );
-    _sessions[sessionId] = _WebSession(
-      await LanguageModel.create(options).toDart,
-    );
+    final state = _WebSession(await LanguageModel.create(options).toDart);
+    state.removeOverflowListener = listenForContextOverflow(state.session, () {
+      if (!identical(_sessions[sessionId], state)) return;
+      _events.add(
+        LocalAiContextOverflowEvent(
+          sessionId: sessionId,
+          usageBefore: state.usageBefore,
+          usageAfter: readContextUsage(state.session),
+        ),
+      );
+    });
+    _sessions.remove(sessionId)?.destroy();
+    _sessions[sessionId] = state;
   }
 
   /// Brings [temperature] and [topK] under the ceilings this browser
@@ -365,7 +384,7 @@ class WebLocalAiHost implements LocalAiHost {
 
   @override
   Future<void> closeSession(int sessionId) async {
-    _sessions.remove(sessionId)?.session.destroy();
+    _sessions.remove(sessionId)?.destroy();
   }
 
   @override
@@ -562,6 +581,10 @@ class WebLocalAiHost implements LocalAiHost {
       'tokenizer to ask.',
     );
   }
+
+  @override
+  Future<int?> contextUsage({required int sessionId}) async =>
+      readContextUsage(_require(sessionId).session);
 
   @override
   Future<int?> tokenLimit({required int sessionId}) async {
