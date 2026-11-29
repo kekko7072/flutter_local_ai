@@ -123,6 +123,7 @@ List<String> toCumulative(List<String> deltas) {
 class FakeSession {
   FakeSession({
     this.onPrompt,
+    this.overflowMembers = const ['oncontextoverflow'],
     this.promptRejectsWith,
     this.streamChunks,
     this.cumulativeStream = false,
@@ -132,6 +133,21 @@ class FakeSession {
     this.contextMembers = const {'contextWindow': 6144},
   }) {
     jsObject = JSObject();
+    for (final member in overflowMembers) {
+      jsObject.setProperty(member.toJS, null);
+    }
+    jsObject.setProperty(
+      'addEventListener'.toJS,
+      ((JSString name, JSFunction listener) {
+        listeners[name.toDart] = listener;
+      }).toJS,
+    );
+    jsObject.setProperty(
+      'removeEventListener'.toJS,
+      ((JSString name, JSFunction listener) {
+        if (listeners[name.toDart] == listener) listeners.remove(name.toDart);
+      }).toJS,
+    );
     for (final MapEntry(:key, :value) in contextMembers.entries) {
       jsObject.setProperty(key.toJS, value.toJS);
     }
@@ -185,6 +201,18 @@ class FakeSession {
         }).toJS,
       );
     }
+  }
+
+  final List<String> overflowMembers;
+  final Map<String, JSFunction> listeners = {};
+
+  void overflow(
+    String name, {
+    String usageMember = 'contextUsage',
+    double usage = 80,
+  }) {
+    jsObject.setProperty(usageMember.toJS, usage.toJS);
+    listeners[name]?.callAsFunction(jsObject, JSObject());
   }
 
   final String Function(String input)? onPrompt;

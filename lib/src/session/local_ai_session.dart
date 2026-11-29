@@ -198,6 +198,32 @@ class LocalAiSession {
     return _host.tokenLimit(sessionId: sessionId);
   }
 
+  /// Current retained context in tokens, or null when unavailable.
+  /// Web reads contextUsage first, falling back to inputUsage. Pending Dart
+  /// query chunks are not included until sent to the browser.
+  Future<int?> contextUsage() async {
+    _assertOpen();
+    final host = _host;
+    return host is LocalAiContextUsageHost
+        ? (host as LocalAiContextUsageHost).contextUsage(sessionId: sessionId)
+        : null;
+  }
+
+  /// Broadcast notifications that this session lost earlier context.
+  /// Subscribe before generating. Currently emitted only by the web host;
+  /// no events on another backend does not guarantee full history retention.
+  /// Cancel the subscription when it is no longer needed.
+  Stream<LocalAiContextOverflowEvent> get contextOverflows {
+    _assertOpen();
+    return _host.events
+        .where(
+          (event) =>
+              event is LocalAiContextOverflowEvent &&
+              event.sessionId == sessionId,
+        )
+        .cast<LocalAiContextOverflowEvent>();
+  }
+
   /// Normalizes an override that overrides nothing to null, so every host
   /// sees either null or a real change. Sending an empty one would make a
   /// host rebuild its options for no reason — and on Apple, rebuilding can
