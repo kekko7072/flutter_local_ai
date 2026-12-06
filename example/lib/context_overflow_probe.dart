@@ -96,8 +96,9 @@ class _ProbeState extends State<_Probe> {
           }
         }
         if (eventCount == startCount) throw StateError('No overflow in $mode');
-        if (mode == 'abort' && stopping == null)
+        if (mode == 'abort' && stopping == null) {
           throw StateError('Stop not observed');
+        }
       }
       await session.close();
       await done.future.timeout(const Duration(seconds: 5));
