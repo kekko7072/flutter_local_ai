@@ -1,0 +1,196 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 85.0.0 (111.0.0 available)
+  analyzer 7.7.1 (14.7.0 available)
+  async 2.13.0 (2.13.1 available)
+  built_collection 5.1.1 (6.0.0 available)
+  built_value 8.13.0 (8.13.1 available)
+> clock 1.1.3 (was 1.1.2)
+  code_builder 4.12.0 (4.13.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  dart_style 3.1.1 (3.1.14 available)
+  lints 6.0.0 (6.1.0 available)
++ listen 1.0.1
+> matcher 0.12.20 (was 0.12.19)
+  material_color_utilities 0.13.0 (0.13.1 available)
+> meta 1.19.0 (was 1.18.0)
+  package_config 2.2.0 (3.0.0 available)
+  pigeon 25.5.0 (30.0.4 available)
+  pub_semver 2.2.0 (2.2.1 available)
+  source_span 1.10.1 (1.10.2 available)
+> stack_trace 1.12.2 (was 1.12.1)
+> test_api 0.7.14 (was 0.7.11) (0.7.15 available)
+> vector_math 2.4.4 (was 2.2.0)
+  vm_service 15.0.2 (15.4.0 available)
+  yaml 3.1.3 (3.1.4 available)
+Changed 7 dependencies!
+17 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Got dependencies in `./example`.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+00:00 +0: loading /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart
+00:00 +0: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: resolvedParameterSchema a flat declaration becomes an equivalent object schema
+00:00 +1: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: resolvedParameterSchema a flat declaration becomes an equivalent object schema
+00:00 +2: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +3: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +4: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +5: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +6: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +7: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +8: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: invokeTool runs the registered handler and records the call
+00:00 +9: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +10: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +11: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +12: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +13: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +14: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +15: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +16: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +17: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +18: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +19: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+00:00 +20: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi isAvailable never throws
+flutter_local_ai: reporting unavailableOther because the availability probe failed (Bad state: host is broken).
+00:00 +21: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: validateParameterSchema accepts nested objects, arrays and string enums
+00:00 +22: /Users/francescovezzani/Developer/flutter_local_ai/test/schema_validation_test.dart: validateGenerationSchema (rejections) rejects non-integer array bounds
+00:00 +23: /Users/francescovezzani/Developer/flutter_local_ai/test/local_ai_ui_generator_test.dart: LocalAiUiGenerator.parseModelOutput repairs JSON truncated by the output cap
+00:00 +24: /Users/francescovezzani/Developer/flutter_local_ai/test/fake_host_tool_calls_test.dart: a host without tool calling rejects a session that binds tools
+00:00 +25: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi initialize starts a session carrying the instructions
+00:00 +26: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi initialize starts a session carrying the instructions
+00:00 +27: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi initialize starts a session carrying the instructions
+00:00 +28: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: validateParameterSchema rejects a schema that is not an object
+00:00 +29: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: validateParameterSchema rejects a schema that is not an object
+00:00 +30: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: validateParameterSchema rejects a schema that is not an object
+00:00 +31: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: validateParameterSchema rejects a schema that is not an object
+00:00 +32: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: validateParameterSchema rejects a schema that is not an object
+00:00 +33: /Users/francescovezzani/Developer/flutter_local_ai/test/schema_validation_test.dart: validateGenerationSchema (rejections) surfaces the offending path in nested schemas
+00:00 +34: /Users/francescovezzani/Developer/flutter_local_ai/test/local_ai_ui_generator_test.dart: GenUiModuleSpec.toComponentMaps root comes first and names every child in order
+00:00 +35: /Users/francescovezzani/Developer/flutter_local_ai/test/local_ai_ui_generator_test.dart: GenUiModuleSpec.toComponentMaps root comes first and names every child in order
+00:00 +36: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateText creates a session on its own without initialize
+00:00 +37: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateText creates a session on its own without initialize
+00:00 +38: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateText creates a session on its own without initialize
+00:00 +39: /Users/francescovezzani/Developer/flutter_local_ai/test/local_ai_ui_generator_test.dart: GenUiModuleSpec.toComponentMaps a spec with no blocks still yields a root and a header
+00:00 +40: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: openSession carries a tool schema down to the host
+00:00 +41: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: openSession carries a tool schema down to the host
+00:00 +42: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: openSession carries a tool schema down to the host
+00:00 +43: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: openSession carries a tool schema down to the host
+00:00 +44: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: openSession rejects an invalid tool schema before opening anything
+00:00 +45: /Users/francescovezzani/Developer/flutter_local_ai/test/tool_declaration_test.dart: openSession rejects an invalid tool schema before opening anything
+00:00 +46: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateText reports timing and a token count
+00:00 +47: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi a failed token count does not fail a successful generation
+00:00 +48: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi a schema is validated before any platform call
+00:00 +49: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi a valid schema routes to constrained generation
+00:00 +50: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateTextStream emits deltas
+00:00 +51: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateTextStream closes its one-shot session
+00:00 +52: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateTextStream rejects structured-output requests
+00:00 +53: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi generateTextSimple returns just the text
+00:00 +54: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi registerTools restarts the conversation so tools bind
+00:00 +55: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi registering an empty list stops offering tools
+00:00 +56: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi getPlatformInfo narrows the host capabilities
+00:00 +57: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi getPlatformInfo degrades instead of throwing
+00:00 +58: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi getModelStatus maps availability
+00:00 +59: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi downloadModel always terminates, even on failure
+00:00 +60: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi downloadModel reports progress then completion
+00:00 +61: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: FlutterLocalAi openAICorePlayStore is false where there is no Play Store
+00:00 +62: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig toMap includes sampling knobs, response format, and schema
+00:00 +63: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig toMap omits null knobs and defaults to text format
+00:00 +64: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig a schema implies JSON mode even when responseFormat is left text
+00:00 +65: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig requestsStructuredOutput is false for plain text generation
+00:00 +66: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig JSON response format requires a schema
+00:00 +67: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig validateSchema is a no-op without a schema
+00:00 +68: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: GenerationConfig validateSchema rejects an unsupported schema construct
+00:00 +69: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.json decodes a JSON object payload
+00:00 +70: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.json returns null for free-form text
+00:00 +71: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.json returns null for non-object JSON (e.g. an array)
+00:00 +72: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.decodedJson decodes a root object
+00:00 +73: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.decodedJson decodes a root array (where .json returns null)
+00:00 +74: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.decodedJson decodes a root scalar
+00:00 +75: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: AiResponse.decodedJson returns null for free-form text
+00:00 +76: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: LocalAiPlatformInfo carries structured-output support across from capabilities
+00:00 +77: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: LocalAiPlatformInfo defaults to unsupported where the capability is absent
+00:00 +78: /Users/francescovezzani/Developer/flutter_local_ai/test/flutter_local_ai_test.dart: LocalAiPlatformInfo maps the web backend, which predates this enum
+00:01 +79: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_host_native_test.dart: SESSION_BUSY maps to LocalAiSessionBusyException
+00:01 +80: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_tool_registry_test.dart: dispatch runs the named tool and encodes its result as JSON
+00:01 +81: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_tool_registry_test.dart: dispatch runs the named tool and encodes its result as JSON
+00:01 +82: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +83: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +84: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +85: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +86: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +87: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +88: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +89: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +90: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +91: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +92: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +93: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +94: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: context monitoring filters sessions and supports multiple listeners
+00:01 +95: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_host_native_test.dart: streamed errors carry the error code and retry delay
+00:01 +96: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_host_native_test.dart: streamed errors carry the error code and retry delay
+00:01 +97: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_host_native_test.dart: streamed errors carry the error code and retry delay
+00:01 +98: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +99: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +100: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +101: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +102: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +103: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +104: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +105: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +106: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +107: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +108: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +109: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +110: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +111: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +112: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +113: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +114: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +115: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: independent model owners cannot collide or tear down each other
+00:01 +116: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_tool_registry_test.dart: session scoping clear drops every session, as closing the model does
+00:01 +117: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_tool_registry_test.dart: session scoping clear drops every session, as closing the model does
+00:01 +118: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: genUI borrows the host without disturbing the facade or another owner
+00:01 +119: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: genUI borrows the host without disturbing the facade or another owner
+00:01 +120: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: genUI borrows the host without disturbing the facade or another owner
+00:01 +121: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: genUI borrows the host without disturbing the facade or another owner
+00:01 +122: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: streaming empty deltas are dropped but still close the stream
+00:01 +123: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: closing during session creation waits for native cleanup
+00:01 +124: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_coexistence_test.dart: closing during session creation waits for native cleanup
+00:01 +125: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: streaming a streamed error keeps the OS error code and retry delay
+00:01 +126: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: streaming a one-shot generate surfaces the fake host error
+00:01 +127: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: streaming a failure to start generation surfaces on the stream
+00:01 +128: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token counting uses the host count when a tokenizer exists
+00:01 +129: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token counting scopes the count to the session asking
+00:01 +130: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token counting falls back to an estimate when the host has no tokenizer
+00:01 +131: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token counting does not mask a transport failure as an estimate
+00:01 +132: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token limit reports the host limit
+00:01 +133: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token limit is null where the host reports none
+00:01 +134: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token limit reads the limit for the session asking
+00:01 +135: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token limit lets a host failure through
+00:01 +136: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: token limit a closed session refuses it
+00:01 +137: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: structured output validates the schema before reaching the host
+00:01 +138: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: structured output sends a valid schema as JSON
+00:01 +139: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: structured output a schema and a bound tool reach the host together
+00:01 +140: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: images images are buffered against the owning session
+00:01 +141: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model image support is requested of the host up front
+00:01 +142: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model a backend with no vision path refuses image support
+00:01 +143: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model an image owner upgrades the model every owner shares
+00:01 +144: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model closing the model releases it at the host
+00:01 +145: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model closing twice is a no-op
+00:01 +146: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model session options reach the host
+00:01 +147: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: model a host that rejects the session does not leave one behind
+00:01 +148: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: generation controls stopGeneration reaches the host
+00:01 +149: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: generation controls stopGeneration on a closed session still reaches the host
+00:01 +150: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: generation controls per-call sampling reaches the host without touching the session
+00:01 +151: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: generation controls an override that changes nothing is not sent
+00:01 +152: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: generation controls structured generation carries overrides too
+00:01 +153: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAiAvailability only downloadable and downloading are worth waiting on
+00:01 +154: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.availabilityReason returns the host sentence
+00:01 +155: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.availabilityReason never throws, like availability()
+00:01 +156: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.availability reports a failed probe as unavailableOther and prints why
+00:01 +157: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.ensureReady returns immediately when already available
+00:01 +158: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.ensureReady throws without downloading on a terminal state
+00:01 +159: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.ensureReady kicks off a download and completes when it becomes available
+00:01 +160: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.ensureReady fails fast when the download cannot be started
+00:02 +161: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.ensureReady reports the status the OS gives when a download fails
+00:02 +162: /Users/francescovezzani/Developer/flutter_local_ai/test/session/local_ai_session_test.dart: LocalAi.ensureReady joins an in-flight download instead of starting a second
+00:02 +163: All tests passed!
