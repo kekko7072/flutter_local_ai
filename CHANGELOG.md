@@ -1,11 +1,12 @@
-## Unreleased
+## 0.4.1
 
 * Add `LocalAiSession.contextUsage()` (null on unsupported hosts) and the
   session-scoped `contextOverflows` broadcast stream. Chrome uses
   `contextUsage` / `contextoverflow` first, with `inputUsage` /
   `quotaoverflow` as legacy fallbacks. Overflow events include usage before
   the generating call and at event dispatch; they do not identify evicted
-  messages. Browser listeners are removed when sessions/models close.
+  messages. Read contextUsage() after a successful turn for its final usage.
+  The overflow stream completes when the session closes.
 * Optional `LocalAiContextUsageHost` lets custom hosts provide usage without
   adding required methods to existing `LocalAiHost` implementations.
 

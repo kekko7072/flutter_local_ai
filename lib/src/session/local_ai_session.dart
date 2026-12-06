@@ -215,13 +215,34 @@ class LocalAiSession {
   /// Cancel the subscription when it is no longer needed.
   Stream<LocalAiContextOverflowEvent> get contextOverflows {
     _assertOpen();
-    return _host.events
-        .where(
-          (event) =>
-              event is LocalAiContextOverflowEvent &&
-              event.sessionId == sessionId,
-        )
-        .cast<LocalAiContextOverflowEvent>();
+    return (_overflowController ??= _createOverflowController()).stream;
+  }
+
+  StreamController<LocalAiContextOverflowEvent>? _overflowController;
+  StreamSubscription<LocalAiHostEvent>? _overflowSubscription;
+
+  StreamController<LocalAiContextOverflowEvent> _createOverflowController() {
+    late final StreamController<LocalAiContextOverflowEvent> controller;
+    controller = StreamController<LocalAiContextOverflowEvent>.broadcast(
+      sync: true,
+      onListen: () {
+        _overflowSubscription = _host.events.listen(
+          (event) {
+            if (event is LocalAiContextOverflowEvent &&
+                event.sessionId == sessionId) {
+              controller.add(event);
+            }
+          },
+          onError: controller.addError,
+          onDone: controller.close,
+        );
+      },
+      onCancel: () {
+        unawaited(_overflowSubscription?.cancel());
+        _overflowSubscription = null;
+      },
+    );
+    return controller;
   }
 
   /// Normalizes an override that overrides nothing to null, so every host
@@ -244,6 +265,8 @@ class LocalAiSession {
       _closing = null;
       rethrow;
     }
+    await _overflowSubscription?.cancel();
+    unawaited(_overflowController?.close());
     _onClose();
   }();
 }
