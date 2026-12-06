@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
+// Flutter 3.44 provides these Material widgets through this library.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_local_ai/flutter_local_ai.dart';
 
