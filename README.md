@@ -1068,11 +1068,12 @@ Subscribe before generating to detect this on a `LocalAiSession`:
 
 ```dart
 final subscription = session.contextOverflows.listen((event) {
-  print('Context evicted: ${event.usageBefore} -> ${event.usageAfter}');
+  print('Eviction reported, usage at dispatch: ${event.usageAfter}');
 });
-final used = await session.contextUsage();
-final limit = await session.tokenLimit();
-// Generate turns as usual, then clean up the listener when finished.
+await session.addQueryChunk('Reply with one word.');
+await session.getResponse();
+final postTurnUsage = await session.contextUsage();
+// For streaming, read this after getResponseAsync() finishes.
 await subscription.cancel();
 ```
 
@@ -1081,5 +1082,7 @@ it is null on hosts that cannot report it. Current Chrome names are preferred,
 with `inputUsage` and `quotaoverflow` supported on older builds. Events work
 with ordinary, streaming, and structured responses. `usageBefore` is sampled
 before the generating call; `usageAfter` is sampled at event dispatch, not at
-turn completion. Either can be null, and neither identifies which messages
+turn completion. The dispatch value may still equal the pre-turn value. Read
+post-turn usage before starting the next turn. An aborted turn has no successful
+completion snapshot. The event stream closes with the session. Either snapshot can be null, and neither identifies which messages
 were removed. An oversized prompt rejection alone is not an eviction event.

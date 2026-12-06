@@ -46,9 +46,9 @@ void main() {
       expect(events, hasLength(1));
       expect(events.single.usageAfter, 80);
       expect(otherListener, events);
-      await sub.cancel();
-      await sub2.cancel();
+      final done = Future.wait([sub.asFuture<void>(), sub2.asFuture<void>()]);
       await first.close();
+      await done.timeout(const Duration(seconds: 2));
       await expectLater(first.contextUsage(), throwsStateError);
       expect(() => first.contextOverflows, throwsStateError);
       await model.close();
