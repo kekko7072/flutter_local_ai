@@ -37,6 +37,7 @@ class FlutterLocalAi {
   // Shared across instances: see the class doc.
   static LocalAiModel? _model;
   static LocalAiSession? _session;
+  static Guardrails? _sessionGuardrails;
   static String _instructions = _defaultInstructions;
   static List<LocalAiTool> _tools = const [];
 
@@ -44,6 +45,7 @@ class FlutterLocalAi {
   /// reason to tear the OS model down and rebuild it.
   static Future<void> debugReset() async {
     _session = null;
+    _sessionGuardrails = null;
     final model = _model;
     _model = null;
     _instructions = _defaultInstructions;
@@ -65,15 +67,30 @@ class FlutterLocalAi {
 
   /// The shared session, created on first use so callers that never call
   /// [initialize] still work.
-  Future<LocalAiSession> _ensureSession() async {
+  Future<LocalAiSession> _ensureSession({
+    Guardrails guardrails = Guardrails.defaultMode,
+  }) async {
     final existing = _session;
-    if (existing != null && !existing.isClosed) return existing;
+    if (existing != null &&
+        !existing.isClosed &&
+        _sessionGuardrails == guardrails) {
+      return existing;
+    }
+
+    // Guardrails are fixed when a native session is created. Reopen the
+    // shared session when the requested mode changes.
+    _session = null;
+    _sessionGuardrails = null;
+    await existing?.close();
+
     final model = await _ensureModel();
     final session = await model.openSession(
       systemInstruction: _instructions,
       tools: _tools.isEmpty ? null : _tools,
+      guardrails: _guardrailsToNative(guardrails),
     );
     _session = session;
+    _sessionGuardrails = guardrails;
     return session;
   }
 
@@ -122,6 +139,7 @@ class FlutterLocalAi {
       _instructions = instructions ?? _defaultInstructions;
       final previous = _session;
       _session = null;
+      _sessionGuardrails = null;
       await previous?.close();
       await _ensureSession();
       return true;
@@ -156,8 +174,13 @@ class FlutterLocalAi {
     final started = DateTime.now();
     try {
       final session = instructions != null
-          ? await _openOneShot(instructions)
-          : await _ensureSession();
+          ? await _openOneShot(
+              instructions,
+              guardrails: config?.guardrails ?? Guardrails.defaultMode,
+            )
+          : await _ensureSession(
+              guardrails: config?.guardrails ?? Guardrails.defaultMode,
+            );
       try {
         await session.addQueryChunk(prompt);
         final overrides = _overridesFor(config);
@@ -216,9 +239,16 @@ class FlutterLocalAi {
 
     controller.onListen = () async {
       try {
-        final session = instructions != null
-            ? (oneShot = await _openOneShot(instructions))
-            : await _ensureSession();
+        final g = config?.guardrails ?? Guardrails.defaultMode;
+
+        final LocalAiSession session;
+        if (instructions != null) {
+          oneShot = await _openOneShot(instructions, guardrails: g);
+          session = oneShot!;
+        } else {
+          session = await _ensureSession(guardrails: g);
+        }
+
         await session.addQueryChunk(prompt);
         await controller.addStream(
           session.getResponseAsync(overrides: _overridesFor(config)),
@@ -274,6 +304,7 @@ class FlutterLocalAi {
     _tools = List.unmodifiable(tools);
     final previous = _session;
     _session = null;
+    _sessionGuardrails = null;
     await previous?.close();
     // Surfaces an unsupported-tools failure here, at the call the developer
     // can act on, rather than at some later generate.
@@ -358,13 +389,24 @@ class FlutterLocalAi {
   /// call. Registered tools still apply — a one-shot call should be able to
   /// use them. Sampling rides on the generate call rather than being baked
   /// in here, so both session paths honour [GenerationConfig] identically.
-  Future<LocalAiSession> _openOneShot(String instructions) async {
+  Future<LocalAiSession> _openOneShot(
+    String instructions, {
+    Guardrails guardrails = Guardrails.defaultMode,
+  }) async {
     final model = await _ensureModel();
     return model.openSession(
       systemInstruction: instructions,
       tools: _tools.isEmpty ? null : _tools,
+      guardrails: _guardrailsToNative(guardrails),
     );
   }
+
+  /// Converts the public enum to the string understood by the native hosts.
+  static String _guardrailsToNative(Guardrails guardrails) =>
+      switch (guardrails) {
+        Guardrails.defaultMode => 'default',
+        Guardrails.permissive => 'permissive',
+      };
 
   /// Translates a [GenerationConfig] into per-call sampling. Returns null
   /// when there is nothing to override, so the session's own settings stand.

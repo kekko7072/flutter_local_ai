@@ -1,5 +1,20 @@
 import 'schema_validation.dart';
 
+/// Content-safety mode for Apple Foundation Models sessions.
+///
+/// Only meaningful on the Apple backend. Other backends ignore this value.
+enum Guardrails {
+  /// Apple’s default guardrails: block unsafe content in prompts and responses
+  /// (may throw `guardrailViolation`).
+  defaultMode,
+
+  /// Permissive content-transformation mode. Relaxes framework-level checks
+  /// for sensitive *source material* on free-form string generation only.
+  /// Does not disable the model’s own refusal behavior, and does not relax
+  /// guardrails for guided/structured generation.
+  permissive,
+}
+
 /// Desired shape of the generated output.
 enum ResponseFormat {
   /// Free-form text (the default).
@@ -40,6 +55,12 @@ class GenerationConfig {
   /// `LocalAiPlatformInfo.supportsStructuredOutput`.
   final Map<String, dynamic>? schema;
 
+  /// Content-safety mode for Apple Foundation Models.
+  ///
+  /// Applied when the session is created for this generation. Defaults to
+  /// [Guardrails.defaultMode]. Other backends ignore this.
+  final Guardrails guardrails;
+
   const GenerationConfig({
     this.maxTokens = 100,
     this.temperature,
@@ -47,6 +68,7 @@ class GenerationConfig {
     this.topK,
     this.responseFormat = ResponseFormat.text,
     this.schema,
+    this.guardrails = Guardrails.defaultMode,
   }) : assert(
          responseFormat == ResponseFormat.text || schema != null,
          'ResponseFormat.json requires a non-null schema.',
@@ -74,6 +96,11 @@ class GenerationConfig {
     if (schema != null) validateGenerationSchema(schema);
   }
 
+  String? get guardrailsWire => switch (guardrails) {
+    Guardrails.defaultMode => null,
+    Guardrails.permissive => 'permissive',
+  };
+
   Map<String, dynamic> toMap() {
     return {
       'maxTokens': maxTokens,
@@ -82,6 +109,7 @@ class GenerationConfig {
       if (topK != null) 'topK': topK,
       'responseFormat': effectiveResponseFormat.name,
       if (schema != null) 'schema': schema,
+      if (guardrails != Guardrails.defaultMode) 'guardrails': guardrails.name,
     };
   }
 }

@@ -15,9 +15,15 @@ let package = Package(
             targets: ["flutter_local_ai"]
         ),
     ],
+    dependencies: [
+        .package(name: "FlutterFramework", path: "../FlutterFramework")
+    ],
     targets: [
         .target(
             name: "flutter_local_ai",
+            dependencies: [
+                .product(name: "FlutterFramework", package: "FlutterFramework")
+            ],
             path: "Classes"
         ),
     ]

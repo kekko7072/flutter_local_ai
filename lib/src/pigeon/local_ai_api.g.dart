@@ -15,11 +15,7 @@ PlatformException _createConnectionError(String channelName) {
   );
 }
 
-List<Object?> wrapResponse({
-  Object? result,
-  PlatformException? error,
-  bool empty = false,
-}) {
+List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
   }
@@ -28,24 +24,20 @@ List<Object?> wrapResponse({
   }
   return <Object?>[error.code, error.message, error.details];
 }
-
 bool _deepEquals(Object? a, Object? b) {
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+        .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
-    return a.length == b.length &&
-        a.entries.every(
-          (MapEntry<Object?, Object?> entry) =>
-              (b as Map<Object?, Object?>).containsKey(entry.key) &&
-              _deepEquals(entry.value, b[entry.key]),
-        );
+    return a.length == b.length && a.entries.every((MapEntry<Object?, Object?> entry) =>
+        (b as Map<Object?, Object?>).containsKey(entry.key) &&
+        _deepEquals(entry.value, b[entry.key]));
   }
   return a == b;
 }
+
 
 /// Availability of the OS built-in model. Mirrors
 /// `flutter_gemma_builtin_ai`'s `AvailabilityStatus` one-to-one so the bridge
@@ -56,7 +48,6 @@ enum AvailabilityStatus {
   downloading,
   unavailableDeviceUnsupported,
   unavailableOsTooOld,
-
   /// The feature exists but the user turned it off — Apple Intelligence in
   /// Settings, or the AICore/Gemini Nano toggle on Android.
   unavailableDisabled,
@@ -69,7 +60,6 @@ enum LocalAiBackend {
   androidMlKitGenAi,
   appleFoundationModels,
   windowsAiFoundry,
-
   /// Windows AI Foundry is present but the plugin was built without the
   /// Windows AI SDK headers, so no inference can run.
   windowsAiFoundryUnconfigured,
@@ -137,8 +127,7 @@ class LocalAiBackendInfo {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static LocalAiBackendInfo decode(Object result) {
     result as List<Object?>;
@@ -170,7 +159,8 @@ class LocalAiBackendInfo {
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => Object.hashAll(_toList());
+  int get hashCode => Object.hashAll(_toList())
+;
 }
 
 /// Per-call sampling overrides.
@@ -207,8 +197,7 @@ class GenerationOverrides {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static GenerationOverrides decode(Object result) {
     result as List<Object?>;
@@ -234,7 +223,8 @@ class GenerationOverrides {
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => Object.hashAll(_toList());
+  int get hashCode => Object.hashAll(_toList())
+;
 }
 
 class ToolSpec {
@@ -267,8 +257,7 @@ class ToolSpec {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ToolSpec decode(Object result) {
     result as List<Object?>;
@@ -293,8 +282,10 @@ class ToolSpec {
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => Object.hashAll(_toList());
+  int get hashCode => Object.hashAll(_toList())
+;
 }
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -303,19 +294,19 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is AvailabilityStatus) {
+    }    else if (value is AvailabilityStatus) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is LocalAiBackend) {
+    }    else if (value is LocalAiBackend) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is LocalAiBackendInfo) {
+    }    else if (value is LocalAiBackendInfo) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is GenerationOverrides) {
+    }    else if (value is GenerationOverrides) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is ToolSpec) {
+    }    else if (value is ToolSpec) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
     } else {
@@ -326,17 +317,17 @@ class _PigeonCodec extends StandardMessageCodec {
   @override
   Object? readValueOfType(int type, ReadBuffer buffer) {
     switch (type) {
-      case 129:
+      case 129: 
         final int? value = readValue(buffer) as int?;
         return value == null ? null : AvailabilityStatus.values[value];
-      case 130:
+      case 130: 
         final int? value = readValue(buffer) as int?;
         return value == null ? null : LocalAiBackend.values[value];
-      case 131:
+      case 131: 
         return LocalAiBackendInfo.decode(readValue(buffer)!);
-      case 132:
+      case 132: 
         return GenerationOverrides.decode(readValue(buffer)!);
-      case 133:
+      case 133: 
         return ToolSpec.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -348,13 +339,9 @@ class LocalAiService {
   /// Constructor for [LocalAiService].  The [binaryMessenger] named argument is
   /// available for dependency injection.  If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  LocalAiService({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+  LocalAiService({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
@@ -362,14 +349,12 @@ class LocalAiService {
   final String pigeonVar_messageChannelSuffix;
 
   Future<AvailabilityStatus> checkAvailability() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.checkAvailability$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.checkAvailability$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -395,14 +380,12 @@ class LocalAiService {
   /// enable Apple Intelligence, update the OS, use an eligible device. Shown
   /// in UI, so it is prose, not a status code.
   Future<String> availabilityReason() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.availabilityReason$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.availabilityReason$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -425,14 +408,12 @@ class LocalAiService {
   }
 
   Future<LocalAiBackendInfo> getBackendInfo() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.getBackendInfo$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.getBackendInfo$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -458,14 +439,12 @@ class LocalAiService {
   /// channel as `{code: DOWNLOAD_PROGRESS, bytesDownloaded, bytesTotal}`.
   /// No-op on darwin, where readiness is user-controlled in Settings.
   Future<void> downloadFeature() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.downloadFeature$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.downloadFeature$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -484,14 +463,12 @@ class LocalAiService {
 
   /// Opens Google AICore in the Play Store. False on every non-Android host.
   Future<bool> openAICorePlayStore() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.openAICorePlayStore$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.openAICorePlayStore$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -514,17 +491,13 @@ class LocalAiService {
   }
 
   Future<void> createModel({required bool supportImage}) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.createModel$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[supportImage],
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.createModel$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[supportImage]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -541,14 +514,12 @@ class LocalAiService {
   }
 
   Future<void> closeModel() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.closeModel$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.closeModel$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -572,34 +543,17 @@ class LocalAiService {
   /// [tools] must be supplied here rather than per-request: Apple binds tools
   /// at `LanguageModelSession` construction and cannot add them to a live
   /// session.
-  Future<void> createSession({
-    required int sessionId,
-    required double temperature,
-    required int topK,
-    double? topP,
-    int? maxOutputTokens,
-    String? systemInstruction,
-    List<ToolSpec>? tools,
-  }) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.createSession$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[
-        sessionId,
-        temperature,
-        topK,
-        topP,
-        maxOutputTokens,
-        systemInstruction,
-        tools,
-      ],
+  ///
+  /// [guardrails] is Apple-only: null or `"default"` → default guardrails;
+  /// `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
+  Future<void> createSession({required int sessionId, required double temperature, required int topK, double? topP, int? maxOutputTokens, String? systemInstruction, List<ToolSpec>? tools, String? guardrails, }) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.createSession$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, temperature, topK, topP, maxOutputTokens, systemInstruction, tools, guardrails]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -616,17 +570,13 @@ class LocalAiService {
   }
 
   Future<void> closeSession(int sessionId) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.closeSession$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId],
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.closeSession$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -642,21 +592,14 @@ class LocalAiService {
     }
   }
 
-  Future<void> addQueryChunk({
-    required int sessionId,
-    required String text,
-  }) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.addQueryChunk$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId, text],
+  Future<void> addQueryChunk({required int sessionId, required String text}) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.addQueryChunk$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, text]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -672,21 +615,14 @@ class LocalAiService {
     }
   }
 
-  Future<void> addImage({
-    required int sessionId,
-    required Uint8List imageBytes,
-  }) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.addImage$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId, imageBytes],
+  Future<void> addImage({required int sessionId, required Uint8List imageBytes}) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.addImage$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, imageBytes]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -702,21 +638,14 @@ class LocalAiService {
     }
   }
 
-  Future<String> generateResponse(
-    int sessionId,
-    GenerationOverrides? overrides,
-  ) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.generateResponse$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId, overrides],
+  Future<String> generateResponse(int sessionId, GenerationOverrides? overrides) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.generateResponse$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, overrides]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -740,21 +669,14 @@ class LocalAiService {
   /// Streams the response; tokens arrive on the event channel as
   /// `{sessionId, partialResult, done}` and failures as
   /// `{sessionId, code: ERROR, message}`.
-  Future<void> generateResponseAsync(
-    int sessionId,
-    GenerationOverrides? overrides,
-  ) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.generateResponseAsync$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId, overrides],
+  Future<void> generateResponseAsync(int sessionId, GenerationOverrides? overrides) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.generateResponseAsync$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, overrides]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -773,22 +695,14 @@ class LocalAiService {
   /// Generation constrained to [schemaJson] (a JSON Schema document). Hosts
   /// reporting `supportsStructuredOutput: false` fail this call rather than
   /// silently returning prose.
-  Future<String> generateStructuredResponse({
-    required int sessionId,
-    required String schemaJson,
-    GenerationOverrides? overrides,
-  }) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.generateStructuredResponse$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId, schemaJson, overrides],
+  Future<String> generateStructuredResponse({required int sessionId, required String schemaJson, GenerationOverrides? overrides, }) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.generateStructuredResponse$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, schemaJson, overrides]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -810,17 +724,13 @@ class LocalAiService {
   }
 
   Future<void> stopGeneration(int sessionId) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.stopGeneration$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId],
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.stopGeneration$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -840,17 +750,13 @@ class LocalAiService {
   /// `supportsTokenCount: false` fail with `TOKENIZER_UNAVAILABLE`, which the
   /// Dart layer turns into a documented character-based estimate.
   Future<int> countTokens(String text) async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.countTokens$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[text],
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.countTokens$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[text]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
@@ -875,14 +781,12 @@ class LocalAiService {
   /// turns, a request and its answer: ML Kit's `getTokenLimit`, Apple's
   /// `SystemLanguageModel.contextSize`. Null where the host cannot report it.
   Future<int?> tokenLimit() async {
-    final String pigeonVar_channelName =
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.tokenLimit$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel =
-        BasicMessageChannel<Object?>(
-          pigeonVar_channelName,
-          pigeonChannelCodec,
-          binaryMessenger: pigeonVar_binaryMessenger,
-        );
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.tokenLimit$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
@@ -908,64 +812,37 @@ abstract class LocalAiToolRunner {
   /// [argumentsJson] is a JSON object of the arguments the model produced.
   /// Returns the tool's result encoded as JSON, or null when the tool yields
   /// nothing.
-  Future<String?> onToolCall(
-    int sessionId,
-    String toolName,
-    String argumentsJson,
-  );
+  Future<String?> onToolCall(int sessionId, String toolName, String argumentsJson);
 
-  static void setUp(
-    LocalAiToolRunner? api, {
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty
-        ? '.$messageChannelSuffix'
-        : '';
+  static void setUp(LocalAiToolRunner? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
-      final BasicMessageChannel<Object?>
-      pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
-          assert(
-            message != null,
-            'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null.',
-          );
+          assert(message != null,
+          'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final int? arg_sessionId = (args[0] as int?);
-          assert(
-            arg_sessionId != null,
-            'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null, expected non-null int.',
-          );
+          assert(arg_sessionId != null,
+              'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null, expected non-null int.');
           final String? arg_toolName = (args[1] as String?);
-          assert(
-            arg_toolName != null,
-            'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null, expected non-null String.',
-          );
+          assert(arg_toolName != null,
+              'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null, expected non-null String.');
           final String? arg_argumentsJson = (args[2] as String?);
-          assert(
-            arg_argumentsJson != null,
-            'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null, expected non-null String.',
-          );
+          assert(arg_argumentsJson != null,
+              'Argument for dev.flutter.pigeon.flutter_local_ai.LocalAiToolRunner.onToolCall was null, expected non-null String.');
           try {
-            final String? output = await api.onToolCall(
-              arg_sessionId!,
-              arg_toolName!,
-              arg_argumentsJson!,
-            );
+            final String? output = await api.onToolCall(arg_sessionId!, arg_toolName!, arg_argumentsJson!);
             return wrapResponse(result: output);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }

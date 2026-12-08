@@ -98,6 +98,7 @@ class _DelayedHost extends FakeLocalAiHost {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) => created.future;
   @override
   Future<void> closeSession(int sessionId) => cleaned.future;

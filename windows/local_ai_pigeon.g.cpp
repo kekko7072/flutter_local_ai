@@ -598,7 +598,9 @@ void LocalAiService::SetUp(
           const auto* system_instruction_arg = std::get_if<std::string>(&encodable_system_instruction_arg);
           const auto& encodable_tools_arg = args.at(6);
           const auto* tools_arg = std::get_if<EncodableList>(&encodable_tools_arg);
-          api->CreateSession(session_id_arg, temperature_arg, top_k_arg, top_p_arg, max_output_tokens_arg, system_instruction_arg, tools_arg, [reply](std::optional<FlutterError>&& output) {
+          const auto& encodable_guardrails_arg = args.at(7);
+          const auto* guardrails_arg = std::get_if<std::string>(&encodable_guardrails_arg);
+          api->CreateSession(session_id_arg, temperature_arg, top_k_arg, top_p_arg, max_output_tokens_arg, system_instruction_arg, tools_arg, guardrails_arg, [reply](std::optional<FlutterError>&& output) {
             if (output.has_value()) {
               reply(WrapError(output.value()));
               return;

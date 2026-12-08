@@ -6,6 +6,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_local_ai/flutter_local_ai.dart';
+
 import '../models/tool.dart';
 import '../session/local_ai_host_api.dart';
 import '../session/local_ai_tool_registry.dart';
@@ -349,6 +351,7 @@ class FakeLocalAiHost implements LocalAiHost {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
     calls.add('createSession');
     final error = createSessionError;

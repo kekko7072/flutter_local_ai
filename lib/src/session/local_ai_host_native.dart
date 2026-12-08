@@ -189,6 +189,7 @@ class NativeLocalAiHost implements LocalAiHost, wire.LocalAiToolRunner {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
     _tools.register(sessionId, tools);
     try {
@@ -200,6 +201,7 @@ class NativeLocalAiHost implements LocalAiHost, wire.LocalAiToolRunner {
         maxOutputTokens: maxOutputTokens,
         systemInstruction: systemInstruction,
         tools: tools?.map(_toolToWire).toList(),
+        guardrails: guardrails,
       );
     } catch (_) {
       // The native session doesn't exist, so nothing can call these.

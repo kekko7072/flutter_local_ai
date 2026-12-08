@@ -531,7 +531,10 @@ class _MyHomePageState extends State<MyHomePage> {
 
       final response = await _aiEngine.generateText(
         prompt: _promptController.text,
-        config: const GenerationConfig(maxTokens: 200),
+        config: const GenerationConfig(
+          maxTokens: 256,
+          guardrails: Guardrails.permissive,
+        ),
       );
 
       debugPrint(
