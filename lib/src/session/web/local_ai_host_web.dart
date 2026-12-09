@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-import 'package:flutter_local_ai/flutter_local_ai.dart';
-
 import '../../models/tool.dart';
 import '../local_ai_host_api.dart';
 import 'prompt_api_interop.dart';
