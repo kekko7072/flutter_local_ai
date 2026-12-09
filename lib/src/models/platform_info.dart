@@ -10,7 +10,8 @@ enum LocalAiBackend {
   /// Windows App SDK projection, so no inference can run.
   windowsAiFoundryUnconfigured,
 
-  /// Gemini Nano through the Chrome Prompt API.
+  /// The browser Prompt API: Gemini Nano in Chrome, Aion Instruct in Edge.
+  /// See [LocalAiPlatformInfo.modelName] for which one is answering.
   chromePromptApi,
   unsupported,
 }
@@ -32,6 +33,8 @@ class LocalAiPlatformInfo {
     required this.supportsPlayStoreRedirect,
     required this.isConfigured,
     this.supportsStructuredOutput = false,
+    this.vendor,
+    this.modelName,
   });
 
   /// Narrows [capabilities] to this view.
@@ -55,6 +58,8 @@ class LocalAiPlatformInfo {
     supportsPlayStoreRedirect: capabilities.supportsPlayStoreRedirect,
     isConfigured: capabilities.isConfigured,
     supportsStructuredOutput: capabilities.supportsStructuredOutput,
+    vendor: capabilities.vendor,
+    modelName: capabilities.modelName,
   );
 
   final LocalAiBackend backend;
@@ -71,6 +76,14 @@ class LocalAiPlatformInfo {
 
   /// Whether generation can be constrained to a `GenerationConfig.schema`.
   final bool supportsStructuredOutput;
+
+  /// Who ships the backend (`'Google Chrome'`, `'Microsoft Edge'`), when the
+  /// host reports it. See [LocalAiBackendCapabilities.vendor].
+  final String? vendor;
+
+  /// The on-device model answering (`'Gemini Nano'`, `'Aion Instruct'`), when
+  /// the host can tell. See [LocalAiBackendCapabilities.modelName].
+  final String? modelName;
 
   /// What a platform with no built-in model reports.
   static const unsupported = LocalAiPlatformInfo(

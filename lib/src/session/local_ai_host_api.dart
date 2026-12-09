@@ -258,8 +258,32 @@ enum LocalAiBackendKind {
   /// Windows AI Foundry is present but this build could not resolve the
   /// Windows App SDK projection, so no inference can run.
   windowsAiFoundryUnconfigured,
+
+  /// The browser Prompt API (`self.LanguageModel`). Named for Chrome, where
+  /// it shipped first, but reported by every browser that exposes the API —
+  /// Microsoft Edge included. Read [LocalAiBackendCapabilities.promptApiProvider]
+  /// for which browser, and [LocalAiBackendCapabilities.modelName] for which
+  /// model, is actually answering.
   chromePromptApi,
   unsupported,
+}
+
+/// Which browser serves the Prompt API (`self.LanguageModel`) on the web.
+///
+/// Chrome and Edge expose the same global with the same shape, but back it
+/// with different models (Gemini Nano and Aion Instruct) and different
+/// requirements, so an app that wants to say which model it runs, or link the
+/// right setup page, needs to know which one it got.
+enum LocalAiPromptApiProvider {
+  /// Google Chrome, backed by Gemini Nano.
+  chrome,
+
+  /// Microsoft Edge, backed by Aion Instruct (developer preview).
+  edge,
+
+  /// Another browser exposing `LanguageModel` (Opera, Brave, a Chromium
+  /// build …): the model behind it is not known.
+  other,
 }
 
 /// What the *running* host can do. Every field is a runtime property of this
@@ -280,11 +304,32 @@ class LocalAiBackendCapabilities {
     this.privateCloudAvailability =
         LocalAiPrivateCloudAvailability.unavailableOther,
     this.isConfigured = false,
+    this.vendor,
+    this.modelName,
+    this.promptApiProvider,
   });
 
   final LocalAiBackendKind backend;
   final String platform;
+
+  /// A human-readable label for the API and, where known, its model, such as
+  /// `'Chrome Prompt API (Gemini Nano)'` or `'Edge Prompt API (Aion
+  /// Instruct)'`. For display only: branch on [backend],
+  /// [promptApiProvider] or the capability flags instead.
   final String apiName;
+
+  /// Who ships the backend, such as `'Google Chrome'` or `'Microsoft Edge'`.
+  /// Null when the host does not report it. Not to be confused with
+  /// [LocalAiModelSelection.provider], the label of the API that answered.
+  final String? vendor;
+
+  /// The on-device model answering, such as `'Gemini Nano'` or `'Aion
+  /// Instruct'`. Null when the host cannot tell which model it is.
+  final String? modelName;
+
+  /// On the web, which browser serves the Prompt API. Null on every other
+  /// platform, and on a browser without the Prompt API.
+  final LocalAiPromptApiProvider? promptApiProvider;
 
   /// Native function calling. False where tool use has to be woven into the
   /// prompt instead.

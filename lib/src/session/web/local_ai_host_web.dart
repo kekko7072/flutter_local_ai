@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import '../../models/tool.dart';
 import '../local_ai_host_api.dart';
 import 'prompt_api_interop.dart';
+import 'prompt_api_provider.dart';
 
 /// Per-session browser state: the Prompt API session, the transcript chunks
 /// queued since the last generation, and the controller that cancels an
@@ -71,7 +72,10 @@ class _WebSession {
   }
 }
 
-/// Web host, over Chrome's Prompt API.
+/// Web host, over the browser Prompt API — Chrome's (Gemini Nano) or
+/// Edge's (Aion Instruct), told apart by `detectPromptApiProvider` and
+/// reported through [LocalAiBackendCapabilities.promptApiProvider] and
+/// [LocalAiBackendCapabilities.modelName].
 ///
 /// Diverges from the native hosts in three documented ways, all reflected in
 /// [getBackendInfo]: no image input (the Prompt API's multimodal path is not
@@ -82,12 +86,37 @@ class _WebSession {
 class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
   /// [hasUserActivation] defaults to [hasTransientUserActivation]; tests
   /// replace it because a test runner never has a real user gesture.
-  WebLocalAiHost({bool Function()? hasUserActivation})
-    : _hasUserActivation = hasUserActivation ?? _readUserActivation;
+  ///
+  /// [provider] pins which browser the host believes it runs in; by default
+  /// it is detected once, lazily, from `navigator` (see
+  /// `detectPromptApiProvider`). Tests pin it; apps have no reason to.
+  WebLocalAiHost({
+    bool Function()? hasUserActivation,
+    LocalAiPromptApiProvider? provider,
+  }) : _hasUserActivation = hasUserActivation ?? _readUserActivation,
+       _pinnedProvider = provider;
 
   static bool _readUserActivation() => hasTransientUserActivation;
 
   final bool Function() _hasUserActivation;
+  final LocalAiPromptApiProvider? _pinnedProvider;
+  PromptApiProviderInfo? _providerInfo;
+
+  /// The browser answering the Prompt API, detected on first use.
+  PromptApiProviderInfo get _provider => _providerInfo ??=
+      PromptApiProviderInfo.of(_pinnedProvider ?? _detectProvider());
+
+  static LocalAiPromptApiProvider _detectProvider() {
+    final identity = readBrowserIdentity();
+    return detectPromptApiProvider(
+      brands: identity.brands,
+      userAgent: identity.userAgent,
+    );
+  }
+
+  /// Which browser serves the Prompt API here, whether or not it currently
+  /// exposes `LanguageModel`.
+  LocalAiPromptApiProvider get provider => _provider.provider;
   final _events = StreamController<LocalAiHostEvent>.broadcast();
   final Map<int, _WebSession> _sessions = {};
 
@@ -120,7 +149,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     if (state.inFlight == null) return;
     throw LocalAiSessionBusyException(
       sessionId,
-      'Session $sessionId is already generating. The Chrome Prompt API runs '
+      'Session $sessionId is already generating. The Prompt API runs '
       'one turn at a time per session: await the current response, or call '
       'stopGeneration(), before starting another.',
     );
@@ -141,7 +170,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
         'available' => LocalAiAvailability.available,
         'downloadable' => LocalAiAvailability.downloadable,
         'downloading' => LocalAiAvailability.downloading,
-        // Chrome's 'unavailable' carries no reason — a setting or policy,
+        // 'unavailable' carries no reason in Chrome or Edge — a setting or policy,
         // the disk floor or the GPU all collapse into it, so the
         // unclassified bucket is the honest mapping.
         _ => LocalAiAvailability.unavailableOther,
@@ -155,22 +184,22 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
 
   @override
   Future<String> availabilityReason() async {
+    final provider = _provider;
     if (!hasLanguageModel) {
-      return 'This browser does not expose the Prompt API. Use desktop '
-          'Chrome 148 or newer, on a page served from localhost or HTTPS.';
+      return 'This browser does not expose the Prompt API. '
+          '${provider.missingApiHint}';
     }
+    final model = provider.modelLabel;
     return switch (await checkAvailability()) {
-      LocalAiAvailability.available => 'Gemini Nano is ready.',
+      LocalAiAvailability.available => '$model is ready.',
       LocalAiAvailability.downloadable =>
-        'Gemini Nano is not downloaded yet. Call LocalAi.ensureReady() to '
+        '$model is not downloaded yet. Call LocalAi.ensureReady() to '
             'fetch it.',
       LocalAiAvailability.downloading =>
-        'Gemini Nano is downloading. Call LocalAi.ensureReady() and wait.',
+        '$model is downloading. Call LocalAi.ensureReady() and wait.',
       _ =>
         'The Prompt API reported the model as unavailable without a '
-            'reason. Common causes are on-device AI turned off in Chrome '
-            'Settings or by enterprise policy, too little free disk (~22 GB '
-            'needed), or an ineligible GPU.',
+            'reason. ${provider.unavailableHint}',
     };
   }
 
@@ -181,14 +210,20 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
             ? LocalAiBackendKind.chromePromptApi
             : LocalAiBackendKind.unsupported,
         platform: 'web',
-        apiName: 'Chrome Prompt API (Gemini Nano)',
+        apiName: _provider.apiName,
+        vendor: hasLanguageModel ? _provider.vendorName : null,
+        modelName: hasLanguageModel ? _provider.modelName : null,
+        promptApiProvider: hasLanguageModel ? _provider.provider : null,
         // Experimental and unreliable in Chrome 151. Reported false rather
         // than emulated: createSession throws on a tool list instead of
         // weaving one into the prompt, for the reason the Android arm gives.
         supportsToolCalling: false,
         supportsStructuredOutput: true,
         supportsVision: false,
-        supportsTokenCount: true,
+        // Probed on LanguageModel.prototype: Edge's preview documents neither
+        // measure method, so it is not assumed. A global without a prototype
+        // to probe keeps the earlier answer.
+        supportsTokenCount: promptApiCanMeasureUsage ?? true,
         supportsModelDownload: true,
         supportsPlayStoreRedirect: false,
         supportsPrivateCloudCompute: false,
@@ -216,7 +251,8 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     // Chrome keeps the weights cached regardless.
     final options = buildCreateOptions(
       onDownloadProgress: (loaded) {
-        // `loaded` is a 0..1 fraction; scale to a byte-shaped pair so the
+        // `loaded` is a 0..1 fraction (normalised across Chrome and Edge by
+        // buildCreateOptions); scale to a byte-shaped pair so the
         // event matches what the native hosts emit.
         _events.add(
           LocalAiDownloadProgressEvent(
@@ -236,12 +272,16 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     session.destroy();
   }
 
-  static LocalAiUserActivationRequiredException _userActivationRequired() =>
+  LocalAiUserActivationRequiredException _userActivationRequired() =>
       LocalAiUserActivationRequiredException(
-        'Chrome only starts the Gemini Nano download inside a user gesture. '
+        '${_capitalised(_provider.browserName)} only starts the '
+        '${_provider.modelName ?? 'model'} download inside a user gesture. '
         'Call LocalAi.ensureReady() from a click or key handler (for example '
         'an "Enable AI" button), not at start-up.',
       );
+
+  static String _capitalised(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
   @override
   Future<bool> openAICorePlayStore() async => false;
@@ -266,9 +306,9 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       );
     }
     _supportImage = supportImage;
-    return const LocalAiModelSelection(
+    return LocalAiModelSelection(
       executionLocation: LocalAiExecutionLocation.onDevice,
-      provider: 'Chrome Prompt API (Gemini Nano)',
+      provider: _provider.apiName,
     );
   }
 
@@ -303,7 +343,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     if (tools != null && tools.isNotEmpty) {
       throw LocalAiUnsupportedException(
         'toolCalling',
-        'Chrome\'s Prompt API has no production tool-calling surface; its '
+        'The browser Prompt API has no production tool-calling surface; its '
             '`tools` option is behind an experimental flag and does not '
             'reliably route. Gate tools on '
             'LocalAiBackendCapabilities.supportsToolCalling and fall back to '
@@ -319,7 +359,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       // ignore: avoid_print
       print(
         '[flutter_local_ai/web] topP and maxOutputTokens are ignored: the '
-        'Chrome Prompt API has no top-p sampling and no output-length cap.',
+        'browser Prompt API has no top-p sampling and no output-length cap.',
       );
     }
     final (clampedTemperature, clampedTopK) = hasLanguageModelParams
@@ -329,7 +369,13 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       systemInstruction: systemInstruction,
       temperature: clampedTemperature,
       topK: clampedTopK,
-      expectedInputTypes: _supportImage ? const ['text', 'image'] : null,
+      // Edge's preview documents text input only, and an expected input type
+      // the browser cannot serve fails `create()`. Image input is unsupported
+      // on the web arm anyway (addImage throws), so Edge is never asked.
+      expectedInputTypes:
+          _supportImage && _provider.provider != LocalAiPromptApiProvider.edge
+          ? const ['text', 'image']
+          : null,
     );
     final state = _WebSession(await LanguageModel.create(options).toDart);
     state.removeOverflowListener = listenForContextOverflow(state.session, () {
@@ -344,9 +390,9 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     });
     _sessions.remove(sessionId)?.destroy();
     _sessions[sessionId] = state;
-    return const LocalAiModelSelection(
+    return LocalAiModelSelection(
       executionLocation: LocalAiExecutionLocation.onDevice,
-      provider: 'Chrome Prompt API (Gemini Nano)',
+      provider: _provider.apiName,
     );
   }
 
@@ -394,8 +440,8 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       // ignore: avoid_print
       print(
         '[flutter_local_ai/web] temperature and topK are ignored: this '
-        'Chrome does not let a web page set sampling, so the browser\'s '
-        'defaults apply.',
+        'browser does not let a web page set sampling, so its defaults '
+        'apply.',
       );
     }
     return (null, null);
@@ -409,7 +455,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     // ignore: avoid_print
     print(
       '[flutter_local_ai/web] Clamped sampling to the maximum this browser '
-      'reports (temperature=$temperature, topK=$topK). Chrome rejects a '
+      'reports (temperature=$temperature, topK=$topK). The Prompt API rejects a '
       'session whose temperature or topK is above its advertised limit.',
     );
   }
@@ -458,7 +504,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       return LocalAiGenerationResult(
         text: response.toDart,
         executionLocation: LocalAiExecutionLocation.onDevice,
-        provider: 'Chrome Prompt API (Gemini Nano)',
+        provider: _provider.apiName,
       );
     } catch (e) {
       // stopGeneration() aborts the whole non-streaming call, so there is no
@@ -466,10 +512,10 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       // shape the native hosts settle a cancelled turn with. Surfacing the
       // DOMException instead would throw at an app that only pressed stop.
       if (isAbortError(e)) {
-        return const LocalAiGenerationResult(
+        return LocalAiGenerationResult(
           text: '',
           executionLocation: LocalAiExecutionLocation.onDevice,
-          provider: 'Chrome Prompt API (Gemini Nano)',
+          provider: _provider.apiName,
         );
       }
       rethrow;
@@ -586,7 +632,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     // ignore: avoid_print
     print(
       '[flutter_local_ai/web] Per-call sampling overrides are ignored: the '
-      'Chrome Prompt API fixes temperature and topK when the session is '
+      'browser Prompt API fixes temperature and topK when the session is '
       'created. Create a session with the sampling you want instead.',
     );
   }

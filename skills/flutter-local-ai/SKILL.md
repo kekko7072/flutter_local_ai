@@ -1,6 +1,6 @@
 ---
 name: flutter-local-ai
-description: Develop, configure, test, or review Flutter apps using flutter_local_ai for Apple Foundation Models/PCC, Android Gemini Nano/Firebase AI Logic hybrid, Windows AI Foundry, or Chrome Prompt API.
+description: Develop, configure, test, or review Flutter apps using flutter_local_ai for Apple Foundation Models/PCC, Android Gemini Nano/Firebase AI Logic hybrid, Windows AI Foundry, or the Chrome/Edge browser Prompt API.
 ---
 
 # flutter_local_ai developer guide

@@ -1234,7 +1234,7 @@ class _MyHomePageState extends State<MyHomePage> {
       case LocalAiBackend.windowsAiFoundryUnconfigured:
         return 'Windows AI (unconfigured)';
       case LocalAiBackend.chromePromptApi:
-        return 'Chrome Prompt API (Gemini Nano)';
+        return 'Browser Prompt API';
       case LocalAiBackend.unsupported:
         return 'Unsupported';
     }
@@ -1600,7 +1600,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       Expanded(
                         child: Text(
                           _isAvailable
-                              ? 'Backend: ${_backendLabel(_backend)}'
+                              ? 'Backend: ${_sessionCaps?.apiName ?? _backendLabel(_backend)}'
                               : 'Local AI is not available',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
