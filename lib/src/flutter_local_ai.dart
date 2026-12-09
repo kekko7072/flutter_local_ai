@@ -46,6 +46,7 @@ class FlutterLocalAi {
   static Future<void> debugReset() async {
     _session = null;
     _sessionGuardrails = null;
+    _guardrailsBind = null;
     final model = _model;
     _model = null;
     _instructions = _defaultInstructions;
@@ -77,8 +78,20 @@ class FlutterLocalAi {
       return existing;
     }
 
-    // Guardrails are fixed when a native session is created. Reopen the
-    // shared session when the requested mode changes.
+    // Only Apple binds guardrails when a native session is created, so only
+    // there does a mode switch need a new session. Every other backend
+    // ignores the mode: keep its conversation instead of discarding it.
+    if (existing != null &&
+        !existing.isClosed &&
+        !await _guardrailsBindSession()) {
+      if (identical(_session, existing) && !existing.isClosed) {
+        _sessionGuardrails = guardrails;
+        return existing;
+      }
+      // Replaced or closed while we asked the host: start over.
+      return _ensureSession(guardrails: guardrails);
+    }
+
     _session = null;
     _sessionGuardrails = null;
     await existing?.close();
@@ -92,6 +105,25 @@ class FlutterLocalAi {
     _session = session;
     _sessionGuardrails = guardrails;
     return session;
+  }
+
+  static bool? _guardrailsBind;
+
+  /// Whether the running backend fixes [Guardrails] at session creation, so
+  /// that a mode switch needs a new session. A runtime answer from the host,
+  /// not a platform check. When the host cannot say, assume it does: a
+  /// needless new session costs history, a reused one would run the wrong
+  /// mode.
+  Future<bool> _guardrailsBindSession() async {
+    final known = _guardrailsBind;
+    if (known != null) return known;
+    try {
+      final info = await _host.getBackendInfo();
+      return _guardrailsBind =
+          info.backend == LocalAiBackendKind.appleFoundationModels;
+    } catch (_) {
+      return true;
+    }
   }
 
   /// Whether the OS model can be used right now.
