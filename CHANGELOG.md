@@ -1,3 +1,76 @@
+## 0.5.0
+
+**Upgrade default: on-device only.** Neither installing this update nor enabling
+permissive guardrails opts into cloud execution. Cloud-capable policies must be
+selected explicitly; unavailable local models do not trigger cloud fallback.
+Migration steps are in the README under "Upgrading to 0.5.0".
+
+### Breaking changes
+
+These only affect code that implements `LocalAiHost` itself (a test double
+extending `FakeLocalAiHost` is already updated).
+
+* **`createModel` / `createSession` return a `LocalAiModelSelection` and accept
+  an execution policy and an optional `LocalAiAndroidConfiguration`.**
+  Defaults preserve `onDeviceOnly`; implementations that cannot route to the
+  cloud should throw `LocalAiUnsupportedException` for cloud-capable policies.
+* **`createSession` accepts an optional `String? guardrails` named argument.**
+  Hosts without support can ignore it. Regenerated native channel bindings
+  include this argument.
+
+### New
+
+* **Apple guardrails** (#42, thanks [@jonafeucht](https://github.com/jonafeucht)).
+  `GenerationConfig.guardrails` takes `Guardrails.defaultMode` (default) or
+  `Guardrails.permissive`; the session API takes
+  `openSession(guardrails: 'permissive')`. **Currently supported only on
+  Apple Foundation Models (iOS/macOS). Android, Windows, and web ignore this
+  setting.**
+  * Permissive mode uses Apple's `permissiveContentTransformations` for
+    free-form text transformations of sensitive source material. It does not
+    disable model refusals or relax guided/structured generation guardrails,
+    and it is not applied to Private Cloud Compute.
+  * Switching modes on Apple closes the shared session and starts a fresh
+    conversation, losing its previous history. Other backends keep their
+    session.
+* **Unified Apple and Android execution policies (alpha, #38).** Pass
+  `LocalAiExecutionPolicy.onDeviceOnly` (the default), `cloudOnly`,
+  `preferOnDevice`, or `preferCloud` to `LocalAiModel.create`. Apple maps the
+  cloud path to Private Cloud Compute. Android maps it to Firebase AI Logic
+  hybrid inference and requires an explicit `LocalAiAndroidConfiguration`
+  cloud model. Windows and web reject cloud-capable policies explicitly.
+  Models and sessions expose the resolved `executionLocation`, `provider`, and
+  `fallbackUsed`. Backend capabilities expose PCC SDK support and runtime
+  readiness separately. PCC is compile- and runtime-gated to iOS/macOS 27,
+  requires Apple's managed entitlement and connectivity, and maps quota,
+  network, service, timeout, and rate-limit failures to stable generation
+  error codes.
+* **Per-response routing metadata.** `LocalAiSession.getResponseWithMetadata()`
+  returns `LocalAiGenerationResult`, including the provider and actual
+  execution location. This is authoritative for Android hybrid requests;
+  `getResponse()` remains source-compatible and returns text.
+* Android Private Compute Core/AICore remains the on-device runtime; it is not
+  presented as cloud. Cloud and hybrid policies use Firebase AI Logic
+  `18.2.0` plus its experimental on-device extension `16.0.0-beta08`.
+  Android function calling remains deliberately disabled until it can match
+  Apple's typed Dart callback and result-reinjection semantics.
+
+### Fixed
+
+* **Swift Package Manager on Flutter 3.44+** (#42). The plugin's
+  `Package.swift` now depends on Flutter's `FlutterFramework` package, as
+  Flutter requires of plugins now that Swift Package Manager is on by default;
+  without it `flutter build ios` / `macos` warned that the plugin was missing
+  the dependency. The example's macOS app builds through Swift Package Manager.
+* **CocoaPods on Apple silicon simulators.** The podspec restricted simulator
+  builds to `x86_64` (`VALID_ARCHS`), so a CocoaPods build for an arm64 iOS
+  simulator could not find the `flutter_local_ai` module. It now only excludes
+  `i386`, as Flutter's plugin template does.
+* CI builds for macOS and the iOS simulator with both Swift Package Manager
+  (the example) and CocoaPods (a fresh app depending on the plugin), so the two
+  manifests cannot drift apart again. The README's Apple setup now says how to
+  raise a new app's macOS target to the plugin's 12.0 floor.
+
 ## 0.4.1
 
 * Add `LocalAiSession.contextUsage()` (null on unsupported hosts) and the

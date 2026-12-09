@@ -191,6 +191,9 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
         supportsTokenCount: true,
         supportsModelDownload: true,
         supportsPlayStoreRedirect: false,
+        supportsPrivateCloudCompute: false,
+        privateCloudAvailability:
+            LocalAiPrivateCloudAvailability.unavailableOther,
         isConfigured: hasLanguageModel,
       );
 
@@ -244,7 +247,18 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
   Future<bool> openAICorePlayStore() async => false;
 
   @override
-  Future<void> createModel({required bool supportImage}) async {
+  Future<LocalAiModelSelection> createModel({
+    required bool supportImage,
+    LocalAiAndroidConfiguration? android,
+    LocalAiExecutionPolicy executionPolicy =
+        LocalAiExecutionPolicy.onDeviceOnly,
+  }) async {
+    if (executionPolicy != LocalAiExecutionPolicy.onDeviceOnly) {
+      throw LocalAiUnsupportedException(
+        'executionPolicy',
+        'The web backend supports only onDeviceOnly.',
+      );
+    }
     if (!hasLanguageModel) {
       throw LocalAiUnavailableException(
         LocalAiAvailability.unavailableDeviceUnsupported,
@@ -252,6 +266,10 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       );
     }
     _supportImage = supportImage;
+    return const LocalAiModelSelection(
+      executionLocation: LocalAiExecutionLocation.onDevice,
+      provider: 'Chrome Prompt API (Gemini Nano)',
+    );
   }
 
   @override
@@ -263,15 +281,25 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
   }
 
   @override
-  Future<void> createSession({
+  Future<LocalAiModelSelection> createSession({
     required int sessionId,
+    LocalAiAndroidConfiguration? android,
+    LocalAiExecutionPolicy executionPolicy =
+        LocalAiExecutionPolicy.onDeviceOnly,
     required double temperature,
     required int topK,
     double? topP,
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
+    if (executionPolicy != LocalAiExecutionPolicy.onDeviceOnly) {
+      throw LocalAiUnsupportedException(
+        'executionPolicy',
+        'The web backend supports only onDeviceOnly.',
+      );
+    }
     if (tools != null && tools.isNotEmpty) {
       throw LocalAiUnsupportedException(
         'toolCalling',
@@ -316,6 +344,10 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     });
     _sessions.remove(sessionId)?.destroy();
     _sessions[sessionId] = state;
+    return const LocalAiModelSelection(
+      executionLocation: LocalAiExecutionLocation.onDevice,
+      provider: 'Chrome Prompt API (Gemini Nano)',
+    );
   }
 
   /// Brings [temperature] and [topK] under the ceilings this browser
@@ -409,7 +441,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
   }
 
   @override
-  Future<String> generateResponse(
+  Future<LocalAiGenerationResult> generateResponse(
     int sessionId, {
     LocalAiGenerationOverrides? overrides,
   }) async {
@@ -423,13 +455,23 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
       final response = await state.session
           .prompt(state.takeTranscript().toJS, options)
           .toDart;
-      return response.toDart;
+      return LocalAiGenerationResult(
+        text: response.toDart,
+        executionLocation: LocalAiExecutionLocation.onDevice,
+        provider: 'Chrome Prompt API (Gemini Nano)',
+      );
     } catch (e) {
       // stopGeneration() aborts the whole non-streaming call, so there is no
       // partial text to hand back — the empty string is the turn, the same
       // shape the native hosts settle a cancelled turn with. Surfacing the
       // DOMException instead would throw at an app that only pressed stop.
-      if (isAbortError(e)) return '';
+      if (isAbortError(e)) {
+        return const LocalAiGenerationResult(
+          text: '',
+          executionLocation: LocalAiExecutionLocation.onDevice,
+          provider: 'Chrome Prompt API (Gemini Nano)',
+        );
+      }
       rethrow;
     } finally {
       state.release(controller);

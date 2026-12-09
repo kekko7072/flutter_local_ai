@@ -17,20 +17,26 @@ import '../session/local_ai_tool_registry.dart';
 class FakeLocalAiSession {
   FakeLocalAiSession({
     required this.id,
+    required this.selection,
     required this.temperature,
     required this.topK,
     this.topP,
     this.maxOutputTokens,
     this.systemInstruction,
     this.tools = const [],
+    this.guardrails,
   });
 
   final int id;
+  final LocalAiModelSelection selection;
   final double temperature;
   final int topK;
   final double? topP;
   final int? maxOutputTokens;
   final String? systemInstruction;
+
+  /// The guardrails mode on the wire, e.g. `"default"` or `"permissive"`.
+  final String? guardrails;
 
   /// The tools this session was opened with, as the caller declared them.
   final List<LocalAiTool> tools;
@@ -131,6 +137,14 @@ class FakeLocalAiHost implements LocalAiHost {
   /// What [getBackendInfo] answers.
   LocalAiBackendCapabilities capabilities;
 
+  /// Policies this fake accepts and the model each resolves to.
+  final Map<LocalAiExecutionPolicy, LocalAiModelSelection> policySelections = {
+    LocalAiExecutionPolicy.onDeviceOnly: const LocalAiModelSelection(
+      executionLocation: LocalAiExecutionLocation.onDevice,
+      provider: 'Fake on-device model',
+    ),
+  };
+
   /// What [availabilityReason] answers.
   String reason = 'Fake host.';
 
@@ -206,6 +220,9 @@ class FakeLocalAiHost implements LocalAiHost {
 
   /// Whether [createModel] was asked for image support.
   bool? modelSupportsImage;
+
+  LocalAiExecutionPolicy? modelExecutionPolicy;
+  LocalAiAndroidConfiguration? modelAndroidConfiguration;
 
   /// The most recent generate call's sampling, across all sessions.
   LocalAiGenerationOverrides? lastOverrides;
@@ -327,9 +344,17 @@ class FakeLocalAiHost implements LocalAiHost {
   }
 
   @override
-  Future<void> createModel({required bool supportImage}) async {
+  Future<LocalAiModelSelection> createModel({
+    required bool supportImage,
+    LocalAiExecutionPolicy executionPolicy =
+        LocalAiExecutionPolicy.onDeviceOnly,
+    LocalAiAndroidConfiguration? android,
+  }) async {
     calls.add('createModel');
     modelSupportsImage = supportImage;
+    modelExecutionPolicy = executionPolicy;
+    modelAndroidConfiguration = android;
+    return _selection(executionPolicy);
   }
 
   @override
@@ -341,14 +366,18 @@ class FakeLocalAiHost implements LocalAiHost {
   }
 
   @override
-  Future<void> createSession({
+  Future<LocalAiModelSelection> createSession({
     required int sessionId,
+    LocalAiExecutionPolicy executionPolicy =
+        LocalAiExecutionPolicy.onDeviceOnly,
+    LocalAiAndroidConfiguration? android,
     required double temperature,
     required int topK,
     double? topP,
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
     calls.add('createSession');
     final error = createSessionError;
@@ -362,16 +391,29 @@ class FakeLocalAiHost implements LocalAiHost {
       );
     }
     _tools.register(sessionId, tools);
+    final selection = _selection(executionPolicy);
     sessions.add(
       FakeLocalAiSession(
         id: sessionId,
+        selection: selection,
         temperature: temperature,
         topK: topK,
         topP: topP,
         maxOutputTokens: maxOutputTokens,
         systemInstruction: systemInstruction,
         tools: List.unmodifiable(tools ?? const <LocalAiTool>[]),
+        guardrails: guardrails,
       ),
+    );
+    return selection;
+  }
+
+  LocalAiModelSelection _selection(LocalAiExecutionPolicy policy) {
+    final selection = policySelections[policy];
+    if (selection != null) return selection;
+    throw LocalAiUnsupportedException(
+      'executionPolicy',
+      'This fake backend does not support ${policy.name}.',
     );
   }
 
@@ -400,7 +442,7 @@ class FakeLocalAiHost implements LocalAiHost {
   }) async => _require(sessionId).images.add(imageBytes);
 
   @override
-  Future<String> generateResponse(
+  Future<LocalAiGenerationResult> generateResponse(
     int sessionId, {
     LocalAiGenerationOverrides? overrides,
   }) async {
@@ -408,7 +450,12 @@ class FakeLocalAiHost implements LocalAiHost {
     _record(sessionId, overrides);
     final error = generateResponseError;
     if (error != null) throw error;
-    return response;
+    final selection = _require(sessionId).selection;
+    return LocalAiGenerationResult(
+      text: response,
+      executionLocation: selection.executionLocation,
+      provider: selection.provider,
+    );
   }
 
   @override

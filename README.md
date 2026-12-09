@@ -6,11 +6,13 @@
 
 # Flutter Local AI
 
-A Flutter package that provides a unified API for local AI inference on Android with [*ML Kit GenAI*](https://developers.google.com/ml-kit/genai), on Apple Platforms using [*Foundation Models*](https://developer.apple.com/documentation/FoundationModels), and on Windows using [*Windows AI APIs*](https://learn.microsoft.com/en-us/windows/ai/) (Windows AI Foundry).
+A Flutter API for zero-bundled-model AI: Android Gemini Nano/Firebase AI Logic,
+Apple Foundation Models/Private Cloud Compute, Windows AI Foundry, and Chrome
+Prompt API.
 
 Text generation (blocking or streamed), structured JSON outputs, tool calling, and **generative UI**: the on-device model can design small typed-block UI modules that render with the [`genui`](https://pub.dev/packages/genui) runtime — and, with tool calls, operate them afterwards.
 
-`#ai` `#genui` `#structured-outputs` `#on-device-ai` `#gemini-nano` `#foundation-models`
+`#on-device-ai` `#hybrid-ai` `#private-cloud-compute` `#firebase-ai-logic` `#gemini-nano` `#foundation-models`
 
 </div>
 
@@ -49,8 +51,11 @@ Text generation (blocking or streamed), structured JSON outputs, tool calling, a
 | Exact token counts | ✅ OS 26.4+       | ✅                 | ❌ estimate        | ✅           |
 | Context size       | ✅ SDK 26.4+      | ✅ per device      | ❌ null            | ✅           |
 | Concurrent sessions | ✅               | ✅                 | ✅                 | ✅           |
+| Guardrails (`permissive`) | ✅ on-device model only | ➖ ignored | ➖ ignored | ➖ ignored |
+| Opt-in cloud execution (alpha) | ⚠️ PCC, OS 27 + Apple-approved entitlement | ⚠️ Firebase AI Logic hybrid | ❌ fails explicitly | ❌ fails explicitly |
 
 *Summarization is achieved through text-generation prompts and shares the same API surface.
+➖ means the setting is accepted and has no effect on that backend.
 
 "Unverified" means the code compiles against the vendor SDK but has not yet
 run on a device that meets the vendor's hardware requirements; see
@@ -98,6 +103,62 @@ await session.close();
 await model.close();
 ```
 
+### Unified on-device and opt-in cloud execution (0.5.0)
+
+> **Upgrading does not enable cloud compute.** The default remains
+> `LocalAiExecutionPolicy.onDeviceOnly`, including the example app. If local AI
+> is unavailable, the default reports an error instead of sending prompts to
+> the cloud. `preferOnDevice` permits cloud fallback and is explicitly opt-in.
+
+Existing calls remain strictly on-device. Cloud inference is never selected
+unless the caller opts in:
+
+```dart
+final model = await LocalAiModel.create(
+  executionPolicy: LocalAiExecutionPolicy.preferOnDevice,
+  // Android only. Apple ignores this setting and uses PCC as its cloud model.
+  android: const LocalAiAndroidConfiguration(
+    cloudModelName: 'gemini-3.5-flash-lite',
+  ),
+);
+
+final session = await model.openSession();
+await session.addQueryChunk('Explain this feature.');
+final result = await session.getResponseWithMetadata();
+print(result.text);
+print(result.executionLocation); // exact provider used for this request
+print(result.provider);
+```
+
+The policies have the same intent on Apple and Android:
+
+| Dart policy | Apple | Android |
+|---|---|---|
+| `onDeviceOnly` (default) | `SystemLanguageModel`; never PCC | ML Kit Prompt API through AICore; never Firebase cloud |
+| `cloudOnly` | PCC only | Firebase AI Logic cloud only |
+| `preferOnDevice` | system model, then PCC | AICore, then Firebase cloud |
+| `preferCloud` | PCC, then system model | Firebase cloud, then AICore when offline |
+
+`LocalAiAndroidConfiguration` is Android-only because Firebase requires an
+explicit cloud model and has no default. Apple ignores it: PCC selects its
+model. Conversely, Apple's managed PCC entitlement has no Dart setting.
+Windows and web reject cloud-capable policies explicitly.
+
+`model.executionLocation` and `session.executionLocation` describe the
+initial selection. Hybrid routing can vary per request, so use
+`getResponseWithMetadata()` for the authoritative location. The existing
+`getResponse()` still returns just text.
+
+On Apple, cloud policies require iOS/macOS 27, an eligible Apple Intelligence
+device and region, connectivity, and **Apple's approval** for the managed
+`com.apple.developer.private-cloud-compute` entitlement. Request access from
+Apple before configuring signing; adding the entitlement file alone does not
+grant permission. Check
+`capabilities.privateCloudAvailability`. Apple provides no public API for an
+iOS app to inspect its own managed entitlement, so signing failures can still
+surface on session creation or first use. The example's PCC signing is opt-in;
+see [Apple example setup](doc/cloud-compute.md#opt-in-signing-for-the-apple-example).
+
 ## Use with flutter_edge_ai
 
 [`flutter_edge_ai_builtin_ai`](https://pub.dev/packages/flutter_edge_ai_builtin_ai)
@@ -126,8 +187,34 @@ or add it to `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  flutter_local_ai: ^0.3.0
+  flutter_local_ai: ^0.5.0
 ```
+
+### Upgrading to 0.5.0
+
+Nothing changes at runtime for existing apps: the default execution policy is
+`onDeviceOnly` and the default guardrails mode is Apple's default. The full
+list is in the [CHANGELOG](CHANGELOG.md#050).
+
+- **Apps** need no code change. To use the new features, opt in with
+  `GenerationConfig(guardrails: Guardrails.permissive)` (Apple only, see
+  [Guardrails](#guardrails-currently-apple-only)) or
+  `LocalAiModel.create(executionPolicy: ...)` (see
+  [opt-in cloud execution](#unified-on-device-and-opt-in-cloud-execution-050)).
+- **Custom `LocalAiHost` implementations** (and test doubles that do not
+  extend `FakeLocalAiHost`) must update `createModel` / `createSession`:
+  accept the `executionPolicy`, `android` and optional `String? guardrails`
+  arguments and return a `LocalAiModelSelection`. A host without cloud support returns an
+  on-device selection for `onDeviceOnly` and throws
+  `LocalAiUnsupportedException` for the cloud-capable policies; a host without
+  guardrails ignores the argument.
+- **iOS / macOS with Swift Package Manager** (on by default since Flutter
+  3.44): the plugin's `Package.swift` now depends on Flutter's
+  `FlutterFramework` package, so `flutter build ios` / `flutter build macos`
+  no longer warn that the plugin lacks it.
+- **iOS with CocoaPods** (`flutter config --no-enable-swift-package-manager`):
+  the podspec now builds for arm64 simulators too; run `pod install` (or just
+  `flutter build`) again after upgrading.
 
 ### Upgrading from 0.1.x
 
@@ -166,6 +253,20 @@ API 26 is an installation floor, not a hardware compatibility guarantee.
 Use `LocalAi.availability()` / `LocalAi.ensureReady()` and Google's current
 [Prompt API setup guide](https://developers.google.com/ml-kit/genai/prompt/android/get-started).
 
+#### Android cloud / hybrid setup
+
+Android cloud fallback uses Firebase AI Logic; Private Compute Core/AICore is
+the on-device runtime, not cloud. The app must configure Firebase, AI Logic,
+App Check, and an explicit cloud model. Follow the complete
+[cloud-compute setup and routing guide](doc/cloud-compute.md).
+For the Android example, register package `com.example.flutter_local_ai_example`
+in Firebase, download its `google-services.json` to
+`example/android/app/google-services.json` (Git ignored), enable AI Logic,
+and configure App Check before testing cloud policies.
+The example installs the App Check debug provider in Android debug builds;
+register its generated debug token in Firebase Console. Enable AI Logic via
+**Get started** and wait for the Vertex AI in Firebase API to activate.
+
 ### Apple setup
 
 The native plugin's deployment floors remain iOS 13 and macOS 12, so an app
@@ -177,6 +278,13 @@ Build with Xcode 26 or newer for Foundation Models. Xcode 26.4 plus OS 26.4
 enables exact token counts. Image input is guarded behind the OS 27 SDK /
 Swift 6.4 compiler and OS 27 runtime; that branch still needs validation with
 Xcode 27. Always inspect `LocalAi.capabilities()` before enabling images.
+
+The plugin supports both Swift Package Manager (Flutter's default since 3.44)
+and CocoaPods. To force CocoaPods, run
+`flutter config --no-enable-swift-package-manager`. `flutter create` targets
+macOS 10.15, below the plugin's macOS 12 floor, so a macOS app raises it once:
+set `MACOSX_DEPLOYMENT_TARGET = 12.0` in `macos/Runner.xcodeproj` and, with
+CocoaPods, `platform :osx, '12.0'` in `macos/Podfile`.
 
 ### Windows setup
 
@@ -362,6 +470,36 @@ print('Generated text: ${response.text}');
 print('Token count: ${response.tokenCount}');
 print('Generation time: ${response.generationTimeMs}ms');
 ```
+
+### Guardrails (currently Apple only)
+
+`GenerationConfig.guardrails` currently works **only on Apple Foundation Models
+on iOS and macOS**. Android (Gemini Nano / ML Kit), Windows, and web ignore this
+setting; it does not change their safety behavior. This setting applies to
+Apple’s on-device `SystemLanguageModel`; it does not configure Private Cloud
+Compute guardrails or enable cloud routing.
+
+```dart
+final response = await aiEngine.generateText(
+  prompt: 'Translate the supplied text into German: ...',
+  config: const GenerationConfig(
+    guardrails: Guardrails.permissive,
+  ),
+);
+```
+
+The default is `Guardrails.defaultMode`. `Guardrails.permissive` selects Apple's
+`permissiveContentTransformations` for free-form transformations of sensitive
+source text. It does not disable the model's own refusals or relax guardrails
+for guided/structured generation.
+
+Guardrails bind when an Apple session is created. Switching modes on the shared
+`FlutterLocalAi` session **starts a new conversation and discards its history**.
+Omitting the setting on the next call selects the default mode again. Keep the
+same mode across turns to preserve history, or use per-call `instructions` for
+an isolated one-shot request. Other backends retain their session on mode changes.
+With the session API, pass `guardrails: 'permissive'` to `model.openSession()`;
+omit it for the default mode.
 
 ### Tool Calls (Apple platforms)
 
@@ -814,6 +952,7 @@ class _LocalAiExampleState extends State<LocalAiExample> {
 - **Automatic fallback**: If you don't call `initialize()` explicitly, it will be called automatically with default instructions when you first generate text. However, it's recommended to call it explicitly to set your custom instructions.
 - **Model availability**: Requires OS 26+, eligible hardware and enabled, ready Apple Intelligence.
 - **Structured outputs and tool calls**: Both are native FoundationModels features. Check `getPlatformInfo().supportsStructuredOutput` before passing a schema in cross-platform code.
+- **Guardrails**: `GenerationConfig.guardrails` / `openSession(guardrails:)` apply to the on-device `SystemLanguageModel` only. Changing the mode on the shared `FlutterLocalAi` session starts a fresh conversation.
 
 #### Android
 
@@ -961,6 +1100,8 @@ A Dart-defined tool the on-device model can invoke (see Tool Calls above).
 
 Configuration for text generation.
 
+- `guardrails` (`Guardrails`, default: `defaultMode`) - **Currently Apple only.** `permissive` relaxes content-transformation guardrails for free-form text. Android, Windows, and web ignore it. Switching modes on Apple resets conversation history.
+
 - `maxTokens` (int, default: 100) - Maximum number of tokens to generate
 - `temperature` (double?, optional) - Temperature for generation (0.0 to 1.0)
 - `topP` (double?, optional) - Top-p (nucleus) sampling. On Apple maps to `.random(probabilityThreshold:)`
@@ -1035,20 +1176,22 @@ for current API versions, supported features, and what is still unverified.
 
 ## Skills
 
-The package ships an [Agent Skill](https://docs.claude.com/en/docs/claude-code/skills)
-that teaches a coding assistant how to use it: availability checks, the two
-APIs, streaming, structured output, tool calls, genUI, per-platform setup and
-testing with the fake host. Install it into your app:
+The package ships a routed Agent Skill that teaches Codex/Claude-compatible
+coding assistants the API, Apple PCC setup, Android Firebase setup, routing,
+privacy, and fake-host testing. Copy the **whole folder** so its references are
+available:
 
 ```bash
-mkdir -p .claude/skills/flutter-local-ai
-curl -fsSL -o .claude/skills/flutter-local-ai/SKILL.md \
-  https://raw.githubusercontent.com/kekko7072/flutter_local_ai/main/skills/flutter-local-ai/SKILL.md
+mkdir -p .codex/skills .claude/skills
+cp -R skills/flutter-local-ai .codex/skills/
+cp -R skills/flutter-local-ai .claude/skills/
 ```
 
-It is also inside the package archive, at
-`skills/flutter-local-ai/SKILL.md` under the package's directory in your pub
-cache.
+It is also inside the package archive under `skills/flutter-local-ai` in the
+pub cache. Invoke it as `$flutter-local-ai`, or ask the assistant to develop,
+configure, test, or review code using flutter_local_ai. The skill routes to
+only the platform reference needed for the task. To attach the package docs
+as a local MCP resource, follow [Local MCP + skills](doc/local-mcp-and-skills.md).
 
 Maintainers of this repository get a second skill,
 [`.claude/skills/flutter-local-ai-maintainer`](.claude/skills/flutter-local-ai-maintainer/SKILL.md),

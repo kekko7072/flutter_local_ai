@@ -44,5 +44,14 @@ coverage/
 **/Flutter/flutter_export_environment.sh
 **/xcuserdata/
 **/DerivedData/
+**/.swiftpm/
 .build/
 **/.build/
+
+# Machine-local cloud configuration and signing overrides (templates ship).
+**/google-services.json
+**/GoogleService-Info.plist
+**/PCC.local.xcconfig
+**/PCC.local.entitlements
+**/PCC.DebugProfile.local.entitlements
+**/PCC.Release.local.entitlements

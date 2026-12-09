@@ -97,3 +97,8 @@ marketing/
 # Local agent settings stay out; the maintainer skill is shared.
 .claude/*
 !.claude/skills/
+
+# Swift Package Manager / Xcode state created when the plugin package is opened
+.swiftpm/
+.build/
+**/xcuserdata/
