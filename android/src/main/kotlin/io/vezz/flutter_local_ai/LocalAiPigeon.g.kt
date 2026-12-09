@@ -381,8 +381,11 @@ interface LocalAiService {
    * [tools] must be supplied here rather than per-request: Apple binds tools
    * at `LanguageModelSession` construction and cannot add them to a live
    * session.
+   *
+   * [guardrails] is Apple-only: null or `"default"` → default guardrails;
+   * `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
    */
-  fun createSession(sessionId: Long, temperature: Double, topK: Long, topP: Double?, maxOutputTokens: Long?, systemInstruction: String?, tools: List<ToolSpec>?, callback: (Result<Unit>) -> Unit)
+  fun createSession(sessionId: Long, temperature: Double, topK: Long, topP: Double?, maxOutputTokens: Long?, systemInstruction: String?, tools: List<ToolSpec>?, guardrails: String?, callback: (Result<Unit>) -> Unit)
   fun closeSession(sessionId: Long, callback: (Result<Unit>) -> Unit)
   fun addQueryChunk(sessionId: Long, text: String, callback: (Result<Unit>) -> Unit)
   fun addImage(sessionId: Long, imageBytes: ByteArray, callback: (Result<Unit>) -> Unit)
@@ -559,7 +562,8 @@ interface LocalAiService {
             val maxOutputTokensArg = args[4] as Long?
             val systemInstructionArg = args[5] as String?
             val toolsArg = args[6] as List<ToolSpec>?
-            api.createSession(sessionIdArg, temperatureArg, topKArg, topPArg, maxOutputTokensArg, systemInstructionArg, toolsArg) { result: Result<Unit> ->
+            val guardrailsArg = args[7] as String?
+            api.createSession(sessionIdArg, temperatureArg, topKArg, topPArg, maxOutputTokensArg, systemInstructionArg, toolsArg, guardrailsArg) { result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))

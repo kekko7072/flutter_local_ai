@@ -407,7 +407,10 @@ protocol LocalAiService {
   /// [tools] must be supplied here rather than per-request: Apple binds tools
   /// at `LanguageModelSession` construction and cannot add them to a live
   /// session.
-  func createSession(sessionId: Int64, temperature: Double, topK: Int64, topP: Double?, maxOutputTokens: Int64?, systemInstruction: String?, tools: [ToolSpec]?, completion: @escaping (Result<Void, Error>) -> Void)
+  ///
+  /// [guardrails] is Apple-only: null or `"default"` → default guardrails;
+  /// `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
+  func createSession(sessionId: Int64, temperature: Double, topK: Int64, topP: Double?, maxOutputTokens: Int64?, systemInstruction: String?, tools: [ToolSpec]?, guardrails: String?, completion: @escaping (Result<Void, Error>) -> Void)
   func closeSession(sessionId: Int64, completion: @escaping (Result<Void, Error>) -> Void)
   func addQueryChunk(sessionId: Int64, text: String, completion: @escaping (Result<Void, Error>) -> Void)
   func addImage(sessionId: Int64, imageBytes: FlutterStandardTypedData, completion: @escaping (Result<Void, Error>) -> Void)
@@ -558,6 +561,9 @@ class LocalAiServiceSetup {
     /// [tools] must be supplied here rather than per-request: Apple binds tools
     /// at `LanguageModelSession` construction and cannot add them to a live
     /// session.
+    ///
+    /// [guardrails] is Apple-only: null or `"default"` → default guardrails;
+    /// `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
     let createSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.createSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       createSessionChannel.setMessageHandler { message, reply in
@@ -569,7 +575,8 @@ class LocalAiServiceSetup {
         let maxOutputTokensArg: Int64? = nilOrValue(args[4])
         let systemInstructionArg: String? = nilOrValue(args[5])
         let toolsArg: [ToolSpec]? = nilOrValue(args[6])
-        api.createSession(sessionId: sessionIdArg, temperature: temperatureArg, topK: topKArg, topP: topPArg, maxOutputTokens: maxOutputTokensArg, systemInstruction: systemInstructionArg, tools: toolsArg) { result in
+        let guardrailsArg: String? = nilOrValue(args[7])
+        api.createSession(sessionId: sessionIdArg, temperature: temperatureArg, topK: topKArg, topP: topPArg, maxOutputTokens: maxOutputTokensArg, systemInstruction: systemInstructionArg, tools: toolsArg, guardrails: guardrailsArg) { result in
           switch result {
           case .success:
             reply(wrapResult(nil))

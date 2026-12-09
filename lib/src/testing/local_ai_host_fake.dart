@@ -23,6 +23,7 @@ class FakeLocalAiSession {
     this.maxOutputTokens,
     this.systemInstruction,
     this.tools = const [],
+    this.guardrails,
   });
 
   final int id;
@@ -31,6 +32,9 @@ class FakeLocalAiSession {
   final double? topP;
   final int? maxOutputTokens;
   final String? systemInstruction;
+
+  /// The guardrails mode on the wire, e.g. `"default"` or `"permissive"`.
+  final String? guardrails;
 
   /// The tools this session was opened with, as the caller declared them.
   final List<LocalAiTool> tools;
@@ -349,6 +353,7 @@ class FakeLocalAiHost implements LocalAiHost {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
     calls.add('createSession');
     final error = createSessionError;
@@ -371,6 +376,7 @@ class FakeLocalAiHost implements LocalAiHost {
         maxOutputTokens: maxOutputTokens,
         systemInstruction: systemInstruction,
         tools: List.unmodifiable(tools ?? const <LocalAiTool>[]),
+        guardrails: guardrails,
       ),
     );
   }

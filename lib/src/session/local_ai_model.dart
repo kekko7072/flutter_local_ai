@@ -69,6 +69,8 @@ class LocalAiModel {
   /// that schema validated here, so an unsupported construct fails with a
   /// path-qualified [ArgumentError] naming the tool rather than opaquely
   /// inside the native session.
+  /// [guardrails] is Apple-only: null / omit → default; `"permissive"` →
+  /// `.permissiveContentTransformations`. Other hosts ignore it.
   Future<LocalAiSession> openSession({
     double temperature = 0.8,
     int topK = 1,
@@ -76,6 +78,7 @@ class LocalAiModel {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
     if (_isClosed) {
       throw StateError('Model is closed. Create a new one to use it again.');
@@ -92,6 +95,7 @@ class LocalAiModel {
       maxOutputTokens: maxOutputTokens,
       systemInstruction: systemInstruction,
       tools: tools,
+      guardrails: guardrails,
     );
     final settled = Completer<void>();
     _pendingOpens.add(settled.future);

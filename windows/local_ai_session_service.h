@@ -92,6 +92,7 @@ class LocalAiSessionService : public flutter_local_ai_pigeon::LocalAiService {
       const int64_t* max_output_tokens,
       const std::string* system_instruction,
       const flutter::EncodableList* tools,
+      const std::string* guardrails,
       std::function<
           void(std::optional<flutter_local_ai_pigeon::FlutterError> reply)>
           result) override;

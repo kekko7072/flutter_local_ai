@@ -219,7 +219,8 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
 
       let temperature = overrides.temperature ?? state.temperature
       let positiveTemperature = (temperature ?? 0) > 0 ? temperature : nil
-      let maxTokens = overrides.maxOutputTokens.map { Int($0) }
+      let maxTokens =
+        overrides.maxOutputTokens.map { Int($0) }
         ?? state.maxOutputTokens
       let topK = overrides.topK.map { Int($0) } ?? state.topK
       let topP = overrides.topP ?? state.topP
@@ -446,6 +447,7 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
     maxOutputTokens: Int64?,
     systemInstruction: String?,
     tools: [ToolSpec]?,
+    guardrails: String?,
     completion: @escaping (Result<Void, Error>) -> Void
   ) {
     #if canImport(FoundationModels)
@@ -486,9 +488,22 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
         let bound = try (tools ?? []).map {
           try PigeonBackedTool(spec: $0, sessionId: sessionId, runner: toolRunner)
         }
-        session = bound.isEmpty
-          ? LanguageModelSession(instructions: instructions)
-          : LanguageModelSession(tools: bound, instructions: instructions)
+
+        // Use Apple's permissive content-transformation guardrails for
+        // string-generation requests. This relaxes the framework-level
+        // guardrail checks for sensitive source material; it does not disable
+        // the model's own refusal/safety behavior, and it does not relax
+        // guardrails for guided/structured generation.
+        let modelGuardrails: SystemLanguageModel.Guardrails =
+          (guardrails == "permissive")
+          ? .permissiveContentTransformations
+          : .default
+        let model = SystemLanguageModel(guardrails: modelGuardrails)
+
+        session =
+          bound.isEmpty
+          ? LanguageModelSession(model: model, instructions: instructions)
+          : LanguageModelSession(model: model, tools: bound, instructions: instructions)
       } catch {
         completion(
           .failure(
@@ -564,9 +579,13 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
           return
         }
         guard let source = CGImageSourceCreateWithData(imageBytes.data as CFData, nil),
-          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-          completion(.failure(PigeonError(code: "IMAGE_DECODE_FAILED",
-            message: "Could not decode the supplied image bytes.", details: nil)))
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else {
+          completion(
+            .failure(
+              PigeonError(
+                code: "IMAGE_DECODE_FAILED",
+                message: "Could not decode the supplied image bytes.", details: nil)))
           return
         }
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
@@ -577,9 +596,12 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
         return
       }
     #endif
-    completion(.failure(PigeonError(code: "IMAGE_UNSUPPORTED_OS",
-      message: "Image input requires an OS 27 SDK build and iOS 27 / macOS 27.",
-      details: nil)))
+    completion(
+      .failure(
+        PigeonError(
+          code: "IMAGE_UNSUPPORTED_OS",
+          message: "Image input requires an OS 27 SDK build and iOS 27 / macOS 27.",
+          details: nil)))
   }
 
   #if canImport(FoundationModels)

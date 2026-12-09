@@ -382,6 +382,7 @@ abstract class LocalAiHost {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   });
 
   Future<void> closeSession(int sessionId);

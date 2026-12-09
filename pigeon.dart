@@ -185,6 +185,9 @@ abstract class LocalAiService {
   /// [tools] must be supplied here rather than per-request: Apple binds tools
   /// at `LanguageModelSession` construction and cannot add them to a live
   /// session.
+  ///
+  /// [guardrails] is Apple-only: null or `"default"` → default guardrails;
+  /// `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
   @async
   void createSession({
     required int sessionId,
@@ -194,6 +197,7 @@ abstract class LocalAiService {
     int? maxOutputTokens,
     String? systemInstruction,
     List<ToolSpec>? tools,
+    String? guardrails,
   });
 
   @async

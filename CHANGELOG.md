@@ -1,3 +1,21 @@
+## 0.5.0
+
+* Add `GenerationConfig.guardrails` with `Guardrails.defaultMode` (default)
+  and `Guardrails.permissive`. **Currently supported only on Apple Foundation
+  Models (iOS/macOS). Android, Windows, and web ignore this setting.**
+* Permissive mode uses Apple's `permissiveContentTransformations` for free-form
+  text transformations of sensitive source material. It does not disable model
+  refusals or relax guided/structured generation guardrails.
+* Switching modes on Apple closes the shared session and starts a fresh
+  conversation, losing its previous history. Other backends keep their session.
+* Session API callers can pass `guardrails: 'permissive'` to `openSession`.
+
+### Breaking changes
+
+* Custom `LocalAiHost` implementations must accept the optional
+  `String? guardrails` named argument in `createSession`. Hosts without support
+  can ignore it. Regenerated native channel bindings include this argument.
+
 ## 0.4.1
 
 * Add `LocalAiSession.contextUsage()` (null on unsupported hosts) and the

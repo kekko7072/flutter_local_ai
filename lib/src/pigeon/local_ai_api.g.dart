@@ -572,6 +572,9 @@ class LocalAiService {
   /// [tools] must be supplied here rather than per-request: Apple binds tools
   /// at `LanguageModelSession` construction and cannot add them to a live
   /// session.
+  ///
+  /// [guardrails] is Apple-only: null or `"default"` → default guardrails;
+  /// `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
   Future<void> createSession({
     required int sessionId,
     required double temperature,
@@ -580,6 +583,7 @@ class LocalAiService {
     int? maxOutputTokens,
     String? systemInstruction,
     List<ToolSpec>? tools,
+    String? guardrails,
   }) async {
     final String pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_local_ai.LocalAiService.createSession$pigeonVar_messageChannelSuffix';
@@ -598,6 +602,7 @@ class LocalAiService {
         maxOutputTokens,
         systemInstruction,
         tools,
+        guardrails,
       ],
     );
     final List<Object?>? pigeonVar_replyList =

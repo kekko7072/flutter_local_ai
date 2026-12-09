@@ -363,6 +363,34 @@ print('Token count: ${response.tokenCount}');
 print('Generation time: ${response.generationTimeMs}ms');
 ```
 
+### Guardrails (currently Apple only)
+
+`GenerationConfig.guardrails` currently works **only on Apple Foundation Models
+on iOS and macOS**. Android (Gemini Nano / ML Kit), Windows, and web ignore this
+setting; it does not change their safety behavior.
+
+```dart
+final response = await aiEngine.generateText(
+  prompt: 'Translate the supplied text into German: ...',
+  config: const GenerationConfig(
+    guardrails: Guardrails.permissive,
+  ),
+);
+```
+
+The default is `Guardrails.defaultMode`. `Guardrails.permissive` selects Apple's
+`permissiveContentTransformations` for free-form transformations of sensitive
+source text. It does not disable the model's own refusals or relax guardrails
+for guided/structured generation.
+
+Guardrails bind when an Apple session is created. Switching modes on the shared
+`FlutterLocalAi` session **starts a new conversation and discards its history**.
+Omitting the setting on the next call selects the default mode again. Keep the
+same mode across turns to preserve history, or use per-call `instructions` for
+an isolated one-shot request. Other backends retain their session on mode changes.
+With the session API, pass `guardrails: 'permissive'` to `model.openSession()`;
+omit it for the default mode.
+
 ### Tool Calls (Apple platforms)
 
 Tool calling lets the on-device model invoke Dart functions you define. Define tools in Dart, register them, and return JSON-serializable data from the handler:
@@ -960,6 +988,8 @@ A Dart-defined tool the on-device model can invoke (see Tool Calls above).
 ### `GenerationConfig`
 
 Configuration for text generation.
+
+- `guardrails` (`Guardrails`, default: `defaultMode`) - **Currently Apple only.** `permissive` relaxes content-transformation guardrails for free-form text. Android, Windows, and web ignore it. Switching modes on Apple resets conversation history.
 
 - `maxTokens` (int, default: 100) - Maximum number of tokens to generate
 - `temperature` (double?, optional) - Temperature for generation (0.0 to 1.0)

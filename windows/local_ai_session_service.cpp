@@ -323,6 +323,7 @@ void LocalAiSessionService::CreateSession(
     const int64_t* max_output_tokens,
     const std::string* system_instruction,
     const EncodableList* tools,
+    const std::string* /*guardrails*/,  // Apple-only; ignored on Windows.
     std::function<void(std::optional<FlutterError> reply)> result) {
   if (tools != nullptr && !tools->empty()) {
     result(FlutterError(

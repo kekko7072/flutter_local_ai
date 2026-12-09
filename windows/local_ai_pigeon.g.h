@@ -297,6 +297,9 @@ class LocalAiService {
   // [tools] must be supplied here rather than per-request: Apple binds tools
   // at `LanguageModelSession` construction and cannot add them to a live
   // session.
+  //
+  // [guardrails] is Apple-only: null or `"default"` → default guardrails;
+  // `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
   virtual void CreateSession(
     int64_t session_id,
     double temperature,
@@ -305,6 +308,7 @@ class LocalAiService {
     const int64_t* max_output_tokens,
     const std::string* system_instruction,
     const flutter::EncodableList* tools,
+    const std::string* guardrails,
     std::function<void(std::optional<FlutterError> reply)> result) = 0;
   virtual void CloseSession(
     int64_t session_id,

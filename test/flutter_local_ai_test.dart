@@ -286,6 +286,79 @@ void main() {
     });
   });
 
+  group('FlutterLocalAi guardrails mode switch', () {
+    Future<void> talk(Guardrails mode, String prompt) => subject.generateText(
+      prompt: prompt,
+      config: GenerationConfig(guardrails: mode),
+    );
+
+    for (final backend in [
+      LocalAiBackendKind.androidMlKitGenAi,
+      LocalAiBackendKind.windowsAiFoundry,
+      LocalAiBackendKind.chromePromptApi,
+    ]) {
+      test('keeps the shared session open on ${backend.name}', () async {
+        host.capabilities = LocalAiBackendCapabilities(
+          backend: backend,
+          platform: 'fake',
+          apiName: 'Fake',
+          isConfigured: true,
+        );
+
+        await talk(Guardrails.defaultMode, 'first');
+        await talk(Guardrails.permissive, 'second');
+        final streamed = subject
+            .generateTextStream(
+              prompt: 'third',
+              config: const GenerationConfig(
+                guardrails: Guardrails.defaultMode,
+              ),
+            )
+            .drain<void>();
+        await pumpEventQueue();
+        host.emitDone(1);
+        await streamed;
+
+        expect(host.sessions, hasLength(1));
+        expect(host.sessions.single.transcript.toString(), contains('third'));
+        expect(host.closedIds, isEmpty);
+        expect(host.calls.where((c) => c == 'createSession'), hasLength(1));
+      });
+    }
+
+    test('reopens the shared session on Apple, where the mode binds', () async {
+      await talk(Guardrails.defaultMode, 'first');
+      await talk(Guardrails.permissive, 'second');
+
+      expect(host.sessions.map((s) => s.guardrails), ['default', 'permissive']);
+      expect(host.closedIds, [1]);
+    });
+
+    test('keeps the Apple session while the mode is unchanged', () async {
+      await talk(Guardrails.permissive, 'first');
+      await talk(Guardrails.permissive, 'second');
+
+      expect(host.sessions.single.guardrails, 'permissive');
+      expect(host.closedIds, isEmpty);
+    });
+
+    test('reopens when the host cannot report its backend', () async {
+      final blind = _NoBackendInfoHost();
+      addTearDown(blind.dispose);
+      await FlutterLocalAi.debugReset();
+      subject = FlutterLocalAi(host: blind);
+
+      await talk(Guardrails.defaultMode, 'first');
+      await talk(Guardrails.permissive, 'second');
+
+      expect(blind.sessions.map((s) => s.guardrails), [
+        'default',
+        'permissive',
+      ]);
+      expect(blind.closedIds, [1]);
+    });
+  });
+
   group('GenerationConfig', () {
     test('toMap includes sampling knobs, response format, and schema', () {
       const config = GenerationConfig(
@@ -454,4 +527,12 @@ class _ThrowingHost implements LocalAiHost {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Never>.error(StateError('host is broken'));
+}
+
+/// A host whose backend query fails, so the mode switch cannot be proven
+/// harmless and must take the safe path.
+class _NoBackendInfoHost extends FakeLocalAiHost {
+  @override
+  Future<LocalAiBackendCapabilities> getBackendInfo() async =>
+      throw StateError('no backend info');
 }

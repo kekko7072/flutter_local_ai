@@ -271,6 +271,7 @@ class WebLocalAiHost implements LocalAiHost, LocalAiContextUsageHost {
     int? maxOutputTokens,
     String? systemInstruction,
     List<LocalAiTool>? tools,
+    String? guardrails,
   }) async {
     if (tools != null && tools.isNotEmpty) {
       throw LocalAiUnsupportedException(
