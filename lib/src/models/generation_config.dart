@@ -3,7 +3,8 @@ import 'schema_validation.dart';
 /// Content-safety mode for Apple Foundation Models sessions.
 ///
 /// Currently supported only on Apple Foundation Models (iOS/macOS).
-/// Android, Windows, and web ignore this value.
+/// Android, Windows, web, and Apple Private Cloud Compute ignore this value.
+/// This setting never enables cloud execution.
 enum Guardrails {
   /// Apple’s default guardrails: block unsafe content in prompts and responses
   /// (may throw `guardrailViolation`).
