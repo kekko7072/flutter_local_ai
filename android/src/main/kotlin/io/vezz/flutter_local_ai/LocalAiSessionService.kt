@@ -367,6 +367,7 @@ internal class LocalAiSessionService(
     maxOutputTokens: Long?,
     systemInstruction: String?,
     tools: List<ToolSpec>?,
+    guardrails: String?, // Apple-only; ignored on Android.
     callback: (Result<Unit>) -> Unit
   ) {
     if (!tools.isNullOrEmpty()) {
