@@ -280,8 +280,11 @@ Swift 6.4 compiler and OS 27 runtime; that branch still needs validation with
 Xcode 27. Always inspect `LocalAi.capabilities()` before enabling images.
 
 The plugin supports both Swift Package Manager (Flutter's default since 3.44)
-and CocoaPods; no Podfile or package edits are needed. To force CocoaPods, run
-`flutter config --no-enable-swift-package-manager`.
+and CocoaPods. To force CocoaPods, run
+`flutter config --no-enable-swift-package-manager`. `flutter create` targets
+macOS 10.15, below the plugin's macOS 12 floor, so a macOS app raises it once:
+set `MACOSX_DEPLOYMENT_TARGET = 12.0` in `macos/Runner.xcodeproj` and, with
+CocoaPods, `platform :osx, '12.0'` in `macos/Podfile`.
 
 ### Windows setup
 

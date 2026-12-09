@@ -221,8 +221,8 @@ jobs:
   # darwin/flutter_local_ai/Package.swift (Swift Package Manager, Flutter's
   # default since 3.44, which must depend on FlutterFramework) and
   # darwin/flutter_local_ai.podspec (CocoaPods). Nothing on the Linux legs
-  # compiles Swift, so this job builds the example for macOS and the iOS
-  # simulator both ways. Compilation only: the runner has no Apple Intelligence.
+  # compiles Swift, so this job builds for macOS and the iOS simulator both
+  # ways. Compilation only: the runner has no Apple Intelligence.
   apple:
     name: Apple build (${{ matrix.platform }}, ${{ matrix.integration }})
     runs-on: macos-26
@@ -245,10 +245,31 @@ jobs:
           else
             flutter config --no-enable-swift-package-manager
           fi
+      # SwiftPM builds the example. CocoaPods builds a fresh app that depends
+      # on the plugin by path, as a consumer's would: Flutter's SwiftPM
+      # migration gives a plugin's *example* app local package overrides (the
+      # plugin's own Package.swift and FlutterFramework) that only resolve
+      # while SwiftPM is on, so the example cannot go back to CocoaPods.
+      - name: Prepare the app
+        id: app
+        run: |
+          if [ "${{ matrix.integration }}" = swiftpm ]; then
+            echo "dir=$GITHUB_WORKSPACE/example" >> "$GITHUB_OUTPUT"
+          else
+            app="$RUNNER_TEMP/consumer"
+            flutter create --platforms ios,macos --org dev.example "$app"
+            (cd "$app" && flutter pub add flutter_local_ai --path "$GITHUB_WORKSPACE")
+            # The plugin's macOS floor is 12.0 (README, Apple setup); a new
+            # app targets 10.15, so raise it as a consumer has to.
+            cp "$FLUTTER_ROOT/packages/flutter_tools/templates/cocoapods/Podfile-macos" "$app/macos/Podfile"
+            sed -i '' "s/platform :osx, '10.15'/platform :osx, '12.0'/" "$app/macos/Podfile"
+            sed -i '' 's/MACOSX_DEPLOYMENT_TARGET = 10.15;/MACOSX_DEPLOYMENT_TARGET = 12.0;/' "$app/macos/Runner.xcodeproj/project.pbxproj"
+            echo "dir=$app" >> "$GITHUB_OUTPUT"
+          fi
       - run: flutter pub get
-        working-directory: example
-      - name: Build the example
-        working-directory: example
+        working-directory: ${{ steps.app.outputs.dir }}
+      - name: Build the app
+        working-directory: ${{ steps.app.outputs.dir }}
         run: |
           set -o pipefail
           if [ "${{ matrix.platform }}" = ios ]; then
@@ -266,7 +287,7 @@ jobs:
           # With SwiftPM on, the plugin must not also be integrated as a pod:
           # that links it twice. Pods/Manifest.lock is what this run's pod
           # install produced, unlike the committed Podfile.lock.
-          lock="example/${{ matrix.platform }}/Pods/Manifest.lock"
+          lock="${{ steps.app.outputs.dir }}/${{ matrix.platform }}/Pods/Manifest.lock"
           if [ -f "$lock" ] && grep -q "flutter_local_ai" "$lock"; then
             echo "::error::flutter_local_ai is still installed through CocoaPods in a SwiftPM build ($lock)."
             exit 1
@@ -274,7 +295,7 @@ jobs:
       - name: Fail if the plugin was not built through CocoaPods
         if: matrix.integration == 'cocoapods'
         run: |
-          lock="example/${{ matrix.platform }}/Pods/Manifest.lock"
+          lock="${{ steps.app.outputs.dir }}/${{ matrix.platform }}/Pods/Manifest.lock"
           grep -q "flutter_local_ai" "$lock" || {
             echo "::error::flutter_local_ai is missing from $lock in a CocoaPods build."
             exit 1

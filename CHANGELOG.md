@@ -66,8 +66,10 @@ extending `FakeLocalAiHost` is already updated).
   builds to `x86_64` (`VALID_ARCHS`), so a CocoaPods build for an arm64 iOS
   simulator could not find the `flutter_local_ai` module. It now only excludes
   `i386`, as Flutter's plugin template does.
-* CI builds the example for macOS and the iOS simulator with both Swift Package
-  Manager and CocoaPods, so the two manifests cannot drift apart again.
+* CI builds for macOS and the iOS simulator with both Swift Package Manager
+  (the example) and CocoaPods (a fresh app depending on the plugin), so the two
+  manifests cannot drift apart again. The README's Apple setup now says how to
+  raise a new app's macOS target to the plugin's 12.0 floor.
 
 ## 0.4.1
 
