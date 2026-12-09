@@ -2,7 +2,9 @@ import 'schema_validation.dart';
 
 /// Content-safety mode for Apple Foundation Models sessions.
 ///
-/// Only meaningful on the Apple backend. Other backends ignore this value.
+/// Currently supported only on Apple Foundation Models (iOS/macOS).
+/// Android, Windows, web, and Apple Private Cloud Compute ignore this value.
+/// This setting never enables cloud execution.
 enum Guardrails {
   /// Apple’s default guardrails: block unsafe content in prompts and responses
   /// (may throw `guardrailViolation`).
@@ -58,7 +60,9 @@ class GenerationConfig {
   /// Content-safety mode for Apple Foundation Models.
   ///
   /// Applied when the session is created for this generation. Defaults to
-  /// [Guardrails.defaultMode]. Other backends ignore this.
+  /// [Guardrails.defaultMode]. Android, Windows, and web ignore this.
+  /// Switching modes on Apple starts a new shared conversation and discards
+  /// its previous history. Keep the same mode across turns to retain history.
   final Guardrails guardrails;
 
   const GenerationConfig({

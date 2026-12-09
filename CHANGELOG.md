@@ -1,3 +1,54 @@
+## 0.5.0
+
+**Upgrade default: on-device only.** Neither installing this update nor enabling
+permissive guardrails opts into cloud execution. Cloud-capable policies must be
+selected explicitly; unavailable local models do not trigger cloud fallback.
+
+* Add `GenerationConfig.guardrails` with `Guardrails.defaultMode` (default)
+  and `Guardrails.permissive`. **Currently supported only on Apple Foundation
+  Models (iOS/macOS). Android, Windows, and web ignore this setting.**
+* Permissive mode uses Apple's `permissiveContentTransformations` for free-form
+  text transformations of sensitive source material. It does not disable model
+  refusals or relax guided/structured generation guardrails.
+* Switching modes on Apple closes the shared session and starts a fresh
+  conversation, losing its previous history. Other backends keep their session.
+* Session API callers can pass `guardrails: 'permissive'` to `openSession`.
+
+### Breaking changes
+
+* Custom `LocalAiHost` implementations must accept the optional
+  `String? guardrails` named argument in `createSession`. Hosts without support
+  can ignore it. Regenerated native channel bindings include this argument.
+
+* **Custom `LocalAiHost` implementations now return a
+  `LocalAiModelSelection` from `createModel` / `createSession` and accept an
+  execution policy.** Defaults preserve `onDeviceOnly`; implementations that
+  cannot route to PCC should throw `LocalAiUnsupportedException` for unsupported
+  cloud-capable policies.
+
+### New
+
+* **Unified Apple and Android execution policies.** Pass
+  `LocalAiExecutionPolicy.onDeviceOnly` (the default), `cloudOnly`,
+  `preferOnDevice`, or `preferCloud` to `LocalAiModel.create`. Apple maps the
+  cloud path to Private Cloud Compute. Android maps it to Firebase AI Logic
+  hybrid inference and requires an explicit `LocalAiAndroidConfiguration`
+  cloud model. Models and sessions expose the
+  resolved `executionLocation`, `provider`, and `fallbackUsed`. Backend
+  capabilities expose PCC SDK support and runtime readiness separately.
+  PCC is compile- and runtime-gated to iOS/macOS 27, requires Apple's managed
+  entitlement and connectivity, and maps quota, network, service, timeout,
+  and rate-limit failures to stable generation error codes.
+* **Per-response routing metadata.** `LocalAiSession.getResponseWithMetadata()`
+  returns `LocalAiGenerationResult`, including the provider and actual
+  execution location. This is authoritative for Android hybrid requests;
+  `getResponse()` remains source-compatible and returns text.
+* Android Private Compute Core/AICore remains the on-device runtime; it is not
+  presented as cloud. Cloud and hybrid policies use Firebase AI Logic
+  `18.2.0` plus its experimental on-device extension `16.0.0-beta08`.
+  Android function calling remains deliberately disabled until it can match
+  Apple's typed Dart callback and result-reinjection semantics.
+
 ## 0.4.1
 
 * Add `LocalAiSession.contextUsage()` (null on unsupported hosts) and the
