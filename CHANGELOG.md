@@ -61,8 +61,13 @@ extending `FakeLocalAiHost` is already updated).
   `Package.swift` now depends on Flutter's `FlutterFramework` package, as
   Flutter requires of plugins now that Swift Package Manager is on by default;
   without it `flutter build ios` / `macos` warned that the plugin was missing
-  the dependency. The example's macOS app builds through Swift Package Manager,
-  and CI now builds the example for macOS and the iOS simulator that way.
+  the dependency. The example's macOS app builds through Swift Package Manager.
+* **CocoaPods on Apple silicon simulators.** The podspec restricted simulator
+  builds to `x86_64` (`VALID_ARCHS`), so a CocoaPods build for an arm64 iOS
+  simulator could not find the `flutter_local_ai` module. It now only excludes
+  `i386`, as Flutter's plugin template does.
+* CI builds the example for macOS and the iOS simulator with both Swift Package
+  Manager and CocoaPods, so the two manifests cannot drift apart again.
 
 ## 0.4.1
 

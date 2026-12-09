@@ -179,8 +179,9 @@ The Apple host builds two ways: Swift Package Manager (Flutter's default since
 3.44) through `darwin/flutter_local_ai/Package.swift`, and CocoaPods through
 `darwin/flutter_local_ai.podspec`. Both compile `darwin/flutter_local_ai/Classes`.
 `Package.swift` must keep its dependency on Flutter's `FlutterFramework`
-package; the CI `apple` job builds the example through SwiftPM on macOS and
-the iOS simulator and fails if Flutter reports it missing.
+package; the CI `apple` job builds the example for macOS and the iOS simulator
+with both SwiftPM and CocoaPods and fails if Flutter reports the dependency
+missing or the plugin is integrated by the wrong manager.
 
 ## Releasing
 

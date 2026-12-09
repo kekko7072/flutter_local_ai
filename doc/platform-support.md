@@ -20,7 +20,7 @@ default since 3.44) or CocoaPods. Both use the same sources in
 `darwin/flutter_local_ai/Classes`: `Package.swift` depends on Flutter's
 `FlutterFramework` package, as Flutter 3.44 requires of plugins, and the
 podspec on `Flutter` / `FlutterMacOS`. CI builds the example for macOS and the
-iOS simulator through Swift Package Manager.
+iOS simulator with each of them.
 
 The weights are OS-managed; this package bundles no checkpoint.
 `LocalAi.ensureReady()` can therefore start a sizeable system download — the

@@ -211,7 +211,10 @@ list is in the [CHANGELOG](CHANGELOG.md#050).
 - **iOS / macOS with Swift Package Manager** (on by default since Flutter
   3.44): the plugin's `Package.swift` now depends on Flutter's
   `FlutterFramework` package, so `flutter build ios` / `flutter build macos`
-  no longer warn that the plugin lacks it. CocoaPods builds are unaffected.
+  no longer warn that the plugin lacks it.
+- **iOS with CocoaPods** (`flutter config --no-enable-swift-package-manager`):
+  the podspec now builds for arm64 simulators too; run `pod install` (or just
+  `flutter build`) again after upgrading.
 
 ### Upgrading from 0.1.x
 

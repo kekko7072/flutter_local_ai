@@ -111,9 +111,9 @@ legs move without any commit landing here:
   the whole range from floor to beta. Don't drop or pin the leg.
 - The `windows` job compiles the C++ arm in two modes (`ON`, `OFF`). It is
   compilation only: the runner is not a Copilot+ PC.
-- The `apple` job builds the example for macOS and the iOS simulator through
-  Swift Package Manager (Flutter's default since 3.44) on `macos-26`. It is
-  compilation only. `darwin/flutter_local_ai/Package.swift` must keep its
+- The `apple` job builds the example for macOS and the iOS simulator with both
+  Swift Package Manager (Flutter's default since 3.44) and CocoaPods on
+  `macos-26`. It is compilation only. `darwin/flutter_local_ai/Package.swift` must keep its
   `FlutterFramework` dependency, and both it and the podspec must cover the
   same `Classes/` sources; the job fails on Flutter's plugin SwiftPM warning.
 
