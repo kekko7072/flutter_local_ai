@@ -24,6 +24,7 @@ export 'src/session/local_ai_host_api.dart'
         LocalAiPrivateCloudAvailability,
         LocalAiModelSelection,
         LocalAiHost,
+        LocalAiPromptApiProvider,
         LocalAiHostEvent,
         LocalAiContextOverflowEvent,
         LocalAiContextUsageHost,

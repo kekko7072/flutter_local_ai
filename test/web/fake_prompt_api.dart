@@ -250,8 +250,19 @@ class FakeLanguageModel {
     double? maxTemperature = 2.0,
     int? maxTopK = 8,
     bool includeParams = true,
+    List<String>? prototypeMembers,
+    this.downloadEvents = const [],
   }) {
     _jsObject = JSObject();
+    if (prototypeMembers != null) {
+      // What a real browser has: session methods live on
+      // `LanguageModel.prototype`, probed before any session exists.
+      final prototype = JSObject();
+      for (final member in prototypeMembers) {
+        prototype.setProperty(member.toJS, (() => null).toJS);
+      }
+      _jsObject.setProperty('prototype'.toJS, prototype);
+    }
     _jsObject.setProperty(
       'availability'.toJS,
       (([JSObject? options]) => jsPromiseOf<JSString>(
@@ -262,6 +273,7 @@ class FakeLanguageModel {
       'create'.toJS,
       (([JSObject? options]) {
         createOptions.add(options);
+        _dispatchDownloadEvents(options);
         final rejection = createRejectsWith;
         if (rejection != null) {
           return jsPromiseOf<JSObject>(
@@ -296,6 +308,33 @@ class FakeLanguageModel {
 
   late final JSObject _jsObject;
 
+  /// `downloadprogress` events (`{loaded, total}`) fired through the
+  /// `monitor` callback of each `create()` that passes one, in order.
+  final List<Map<String, double>> downloadEvents;
+
+  void _dispatchDownloadEvents(JSObject? options) {
+    final monitor = options?.getProperty<JSFunction?>('monitor'.toJS);
+    if (monitor == null || downloadEvents.isEmpty) return;
+    final listeners = <JSFunction>[];
+    final target = JSObject();
+    target.setProperty(
+      'addEventListener'.toJS,
+      ((JSString name, JSFunction listener) {
+        if (name.toDart == 'downloadprogress') listeners.add(listener);
+      }).toJS,
+    );
+    monitor.callAsFunction(null, target);
+    for (final values in downloadEvents) {
+      final event = JSObject();
+      for (final MapEntry(:key, :value) in values.entries) {
+        event.setProperty(key.toJS, value.toJS);
+      }
+      for (final listener in listeners) {
+        listener.callAsFunction(target, event);
+      }
+    }
+  }
+
   /// `(name, message)` to reject every `create()` with — Chrome's
   /// `NotAllowedError` for a download outside a user gesture, say.
   final (String, String)? createRejectsWith;
@@ -307,7 +346,74 @@ class FakeLanguageModel {
 
   void install() => globalContext.setProperty('LanguageModel'.toJS, _jsObject);
 
+  /// Chrome 151+ as documented: no `params()`, the current context members
+  /// and `measureContextUsage` on the prototype, and `downloadprogress`
+  /// reporting `loaded` as a 0..1 fraction of `total: 1`.
+  factory FakeLanguageModel.chrome({String availability = 'available'}) =>
+      FakeLanguageModel(
+        availability: availability,
+        includeParams: false,
+        prototypeMembers: const ['measureContextUsage', 'prompt'],
+        downloadEvents: const [
+          {'loaded': 0.0, 'total': 1.0},
+          {'loaded': 0.5, 'total': 1.0},
+          {'loaded': 1.0, 'total': 1.0},
+        ],
+      );
+
+  /// Edge 158+'s developer preview as Microsoft Learn documents it: the same
+  /// `availability`/`create` statics, no `params()`, no measure method, and
+  /// `downloadprogress` reporting `loaded` against a byte `total`.
+  factory FakeLanguageModel.edge({String availability = 'available'}) =>
+      FakeLanguageModel(
+        availability: availability,
+        includeParams: false,
+        prototypeMembers: const ['prompt', 'promptStreaming', 'clone'],
+        create: ([options]) => FakeSession(
+          measureMembers: const [],
+          contextMembers: const {},
+          overflowMembers: const [],
+        ),
+        downloadEvents: const [
+          {'loaded': 0.0, 'total': 2000.0},
+          {'loaded': 500.0, 'total': 2000.0},
+          {'loaded': 2000.0, 'total': 2000.0},
+        ],
+      );
+
   /// Removes `LanguageModel` outright — true absence, not `undefined`, which
   /// is what an unsupported browser looks like to `'LanguageModel' in self`.
   static void uninstall() => globalContext.delete('LanguageModel'.toJS);
 }
+
+/// A fake `navigator` for `readBrowserIdentity`: [brands] becomes
+/// `userAgentData.brands` (absent when null, as in an insecure context) and
+/// [userAgent] becomes `userAgent`.
+JSObject fakeNavigator({List<String>? brands, String? userAgent}) {
+  final navigator = JSObject();
+  if (userAgent != null) {
+    navigator.setProperty('userAgent'.toJS, userAgent.toJS);
+  }
+  if (brands != null) {
+    final data = JSObject();
+    data.setProperty(
+      'brands'.toJS,
+      [
+        for (final brand in brands)
+          ({'brand': brand, 'version': '158'}.jsify()! as JSObject),
+      ].toJS,
+    );
+    navigator.setProperty('userAgentData'.toJS, data);
+  }
+  return navigator;
+}
+
+/// Real-world identities, as each browser reports them.
+const chromeBrands = ['Chromium', 'Google Chrome', 'Not_A Brand'];
+const edgeBrands = ['Microsoft Edge', 'Chromium', 'Not_A Brand'];
+const chromeUserAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36';
+const edgeUserAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0';

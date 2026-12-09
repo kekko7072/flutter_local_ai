@@ -4,8 +4,10 @@ What each OS backend actually does, what it needs at build time, and what has
 been verified so far. The Apple and Android claims were checked against the
 linked vendor documentation on **14 November 2026**, the Windows claims on
 **21 September 2026** (Windows App SDK 2.5.5 metadata and the Windows AI API
-docs); the Web claims are read off this package's own Chrome Prompt API arm in
-`lib/src/session/web/`, not off a documentation review with a date.
+docs); the Web claims are read off this package's own Prompt API arm in
+`lib/src/session/web/`, and the Edge differences off Microsoft Learn's Prompt
+API page (updated 23 November 2026) and Chrome's (21 October 2026), checked
+on **9 December 2026**.
 
 Every entry below is a property of the running host, not of the package. The
 same binary reports vision as unavailable on iOS 26 and available on iOS 27,
@@ -135,8 +137,37 @@ practical consequence is that the web arm's context limit is the browser
 session's `inputQuota`, not something this package trims.
 
 The web arm's availability gates are the browser's own — on-device AI
-enabled in Chrome's settings and policy, free disk space and an eligible GPU —
-which is why `LocalAi.availabilityReason()` exists instead of a version check.
+enabled in the browser's settings and policy, free disk space and an eligible
+GPU — which is why `LocalAi.availabilityReason()` exists instead of a version
+check.
+
+### Chrome and Edge
+
+Both browsers expose the same `LanguageModel` global; the arm tells them apart
+from User-Agent Client Hints (`navigator.userAgentData.brands`), falling back
+to the User-Agent string, and reports the answer as
+`LocalAiBackendCapabilities.promptApiProvider`, `vendor` and `modelName`; the
+model/session/response `provider` label follows it (`'Edge Prompt API (Aion
+Instruct)'` on Edge).
+
+| | Chrome | Edge (developer preview) |
+|---|---|---|
+| Model | Gemini Nano | Aion Instruct (2.3B) |
+| Version | 148+ desktop, no flag | 158+ (159 on Linux), `edge://flags` → "Prompt API", or origin trial |
+| `availability()` | `unavailable` / `downloadable` / `downloading` / `available` | same four states |
+| Disk / GPU | ~22 GB free, >4 GB VRAM or 16 GB RAM + 4 cores | 20 GB free, 3 GB VRAM, performance class ≥ "Medium" |
+| Download progress | `loaded` as a 0..1 fraction | `loaded` / `total` |
+| Download needs a user gesture | yes | not documented; the arm still asks for one |
+| Sampling (`temperature`/`topK`, `params()`) | Extensions only | not documented |
+| `responseConstraint` | JSON Schema | JSON Schema or regex |
+| `contextWindow`/`contextUsage`/`measureContextUsage`, `contextoverflow` | yes | not documented: probed, reported as null / `supportsTokenCount: false` |
+| Input types | text (image/audio not usable from a page here) | text |
+| Diagnostics | `chrome://on-device-internals` | `edge://on-device-internals` |
+| Other | — | output watermarked from 158 (not constrained output) |
+
+Neither browser has an API naming its model, so the `modelName` is inferred
+from the browser; another Chromium browser exposing `LanguageModel` reports
+`promptApiProvider: other` and a null `modelName`.
 
 ## Build requirements
 

@@ -52,8 +52,8 @@ unverified is in [doc/platform-support.md](doc/platform-support.md).
 `LocalAiService` in a single session service (`LocalAiSessionService` in
 Kotlin, Swift and C++), and streams tokens over one `flutter_local_ai_events`
 channel tagged with a session id. In Dart, one arm-neutral `LocalAiHost`
-interface is implemented twice — over pigeon natively, over Chrome's Prompt
-API on the web — and everything above it (`LocalAiModel`, `LocalAiSession`,
+interface is implemented twice — over pigeon natively, over the browser Prompt
+API (Chrome or Edge) on the web — and everything above it (`LocalAiModel`, `LocalAiSession`,
 the `LocalAi` availability facade and the `FlutterLocalAi` prompt facade) is
 written once against that interface. External adapters use the public Dart
 API and share these backends.
@@ -143,7 +143,7 @@ part with `host.emitToken(...)` / `emitDone(...)` / `emitError(...)`.
 
 ### The web arm
 
-`test/web/` covers the Chrome Prompt API host against a fake `LanguageModel`,
+`test/web/` covers the Prompt API host against a fake `LanguageModel` (Chrome- and Edge-shaped),
 and is marked `@TestOn('browser')` — `flutter test` skips those files rather
 than running them, so they cost the default run nothing:
 

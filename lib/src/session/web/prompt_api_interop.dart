@@ -4,11 +4,13 @@ library;
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-/// JS interop for the Chrome **Prompt API** (`self.LanguageModel`).
+/// JS interop for the browser **Prompt API** (`self.LanguageModel`).
 ///
 /// There is no script to load: `LanguageModel` is a bare global that desktop
 /// Chrome exposes from 148 on (earlier builds behind an origin trial or
-/// `chrome://flags`). The single feature-detection seam every entry point
+/// `chrome://flags`), and Microsoft Edge from 158 on as a developer preview
+/// behind `edge://flags` ("Prompt API"). Both expose the same shape; which
+/// browser is answering is decided by `detectPromptApiProvider`. The single feature-detection seam every entry point
 /// must gate on is [hasLanguageModel] — without it, touching `LanguageModel`
 /// throws a JS `ReferenceError` on Firefox, Safari and mobile Chrome.
 ///
@@ -171,6 +173,66 @@ bool get hasLanguageModelParams {
       : null,
 );
 
+/// The browser's identity as `navigator` reports it, for
+/// `detectPromptApiProvider`: the User-Agent Client Hints brand list
+/// (`navigator.userAgentData.brands[].brand`, null where the browser or an
+/// insecure context withholds client hints) and `navigator.userAgent`.
+///
+/// [navigator] defaults to the page's own; tests pass a fake. Every member is
+/// read behind a `has` probe, so a browser missing any of them yields nulls
+/// rather than a JS `TypeError`.
+({List<String>? brands, String? userAgent}) readBrowserIdentity([
+  JSObject? navigator,
+]) {
+  navigator ??= globalContext.has('navigator')
+      ? globalContext.getProperty<JSObject?>('navigator'.toJS)
+      : null;
+  if (navigator == null) return (brands: null, userAgent: null);
+  final userAgent = navigator.has('userAgent')
+      ? navigator.getProperty<JSAny?>('userAgent'.toJS)
+      : null;
+  List<String>? brands;
+  final data = navigator.has('userAgentData')
+      ? navigator.getProperty<JSObject?>('userAgentData'.toJS)
+      : null;
+  if (data != null && data.has('brands')) {
+    final list = data.getProperty<JSArray<JSObject>?>('brands'.toJS);
+    if (list != null) {
+      brands = [
+        for (final entry in list.toDart)
+          if (entry.getProperty<JSAny?>('brand'.toJS) case final brand?
+              when brand.isA<JSString>())
+            (brand as JSString).toDart,
+      ];
+    }
+  }
+  return (
+    brands: brands,
+    userAgent: userAgent != null && userAgent.isA<JSString>()
+        ? (userAgent as JSString).toDart
+        : null,
+  );
+}
+
+/// Whether a `LanguageModel` session can measure token cost under either
+/// name — `measureContextUsage` (current) or `measureInputUsage` (legacy) —
+/// probed on `LanguageModel.prototype` so it can be answered before any
+/// session exists.
+///
+/// Null when there is no prototype to probe (a non-standard global), meaning
+/// "cannot tell"; the caller keeps its default and `countTokens` still
+/// reports a missing tokenizer as `LocalAiTokenizerUnavailable`.
+bool? get promptApiCanMeasureUsage {
+  if (!hasLanguageModel) return false;
+  final model = globalContext.getProperty<JSObject>('LanguageModel'.toJS);
+  if (!model.has('prototype')) return null;
+  final prototype = model.getProperty<JSAny?>('prototype'.toJS);
+  if (prototype == null || !prototype.isA<JSObject>()) return null;
+  prototype as JSObject;
+  return prototype.has('measureContextUsage') ||
+      prototype.has('measureInputUsage');
+}
+
 /// `navigator.userActivation.isActive`: whether the page is inside a user
 /// gesture right now (transient activation), which Chrome requires before
 /// `LanguageModel.create()` may start a model download.
@@ -218,8 +280,10 @@ bool isAbortError(Object error) => _domExceptionName(error) == 'AbortError';
 ///
 /// `temperature` and `topK` are emitted only together — the Prompt API
 /// rejects one without the other. [onDownloadProgress] is wired through the
-/// `monitor` callback, whose `downloadprogress` event carries `loaded` as a
-/// 0..1 fraction.
+/// `monitor` callback and always receives a 0..1 fraction: Chrome's
+/// `downloadprogress` event carries `loaded` as that fraction (with `total`
+/// 1), while Edge documents `loaded` against `total`, so `loaded / total` is
+/// used whenever a positive `total` is present.
 JSObject buildCreateOptions({
   String? systemInstruction,
   double? temperature,
@@ -252,15 +316,33 @@ JSObject buildCreateOptions({
           'addEventListener'.toJS,
           'downloadprogress'.toJS,
           ((JSObject event) {
-            onDownloadProgress(
-              event.getProperty<JSNumber>('loaded'.toJS).toDartDouble,
-            );
+            onDownloadProgress(downloadFraction(event));
           }).toJS,
         );
       }).toJS,
     );
   }
   return options;
+}
+
+/// A `downloadprogress` event's progress as a 0..1 fraction; see
+/// [buildCreateOptions].
+double downloadFraction(JSObject event) {
+  final loaded = event.has('loaded')
+      ? event.getProperty<JSAny?>('loaded'.toJS)
+      : null;
+  if (loaded == null || !loaded.isA<JSNumber>()) return 0;
+  final loadedValue = (loaded as JSNumber).toDartDouble;
+  final total = event.has('total')
+      ? event.getProperty<JSAny?>('total'.toJS)
+      : null;
+  final totalValue = total != null && total.isA<JSNumber>()
+      ? (total as JSNumber).toDartDouble
+      : 0.0;
+  final fraction = totalValue > 0 && totalValue.isFinite
+      ? loadedValue / totalValue
+      : loadedValue;
+  return fraction.isFinite ? fraction.clamp(0.0, 1.0) : 0;
 }
 
 /// Builds the `prompt()` / `promptStreaming()` options object, or null when

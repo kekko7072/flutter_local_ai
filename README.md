@@ -29,7 +29,7 @@ Text generation (blocking or streamed), structured JSON outputs, tool calling, a
 - **iOS**: Uses Apple's built-in FoundationModels framework (iOS 26.0+) - system-managed preparation may be required
 - **Android**: Uses Google's ML Kit GenAI (Gemini Nano) - leverages the native on-device model
 - **Windows**: Uses Windows AI APIs (Windows AI Foundry) - the build resolves the Windows App SDK itself; running needs a Copilot+ PC or supported GPU and a packaged app
-- **Web**: Uses Chrome's Prompt API (Gemini Nano in the browser) - no script to load and no model to ship; part of stable desktop Chrome since 148, with no flag or origin-trial token
+- **Web**: Uses the browser's Prompt API - Gemini Nano in Chrome (stable desktop Chrome since 148, no flag or origin-trial token) or Aion Instruct in Microsoft Edge (developer preview, Edge 158+, behind `edge://flags`). No script to load and no model to ship; `LocalAi.capabilities()` reports which browser and model answered
 - **No bundled checkpoints**: The OS may download model assets during preparation
 - **Native Performance**: Direct access to OS-optimized AI capabilities
 - **Smaller App Size**: The OS manages model weights; the app still includes the plugin and SDK dependencies
@@ -38,7 +38,7 @@ Text generation (blocking or streamed), structured JSON outputs, tool calling, a
 
 ## Platform Support
 
-| Feature            | iOS / macOS (26+) | Android (API 26+) | Windows (11 25H2+, Copilot+ / supported GPU) | Web (Chrome) |
+| Feature            | iOS / macOS (26+) | Android (API 26+) | Windows (11 25H2+, Copilot+ / supported GPU) | Web (Chrome / Edge) |
 |--------------------|-------------------|-------------------|--------------------|--------------|
 | Text generation    | ✅                | ✅                 | ⚠️ unverified on device | ✅      |
 | Streaming          | ✅                | ✅                 | ⚠️ single chunk    | ✅           |
@@ -187,7 +187,7 @@ or add it to `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  flutter_local_ai: ^0.5.0
+  flutter_local_ai: ^0.5.1
 ```
 
 ### Upgrading to 0.5.0
@@ -334,10 +334,10 @@ inference runs asynchronously; cancellation targets the active WinRT operation.
 The Windows arm compiles in CI but has not yet run on qualifying hardware —
 treat it as unverified until it has.
 
-### Web (Chrome) setup
+### Web (Chrome and Edge) setup
 
 There is nothing to add to the build. The plugin declares web support in its
-pubspec, and the web arm talks to Chrome's **Prompt API** (`self.LanguageModel`)
+pubspec, and the web arm talks to the browser's **Prompt API** (`self.LanguageModel`)
 straight through `dart:js_interop` — no platform channel, no `<script>` tag in
 `index.html`, no asset to host. `flutter build web` picks the arm up on its own,
 and a build for another platform is unaffected.
@@ -347,23 +347,50 @@ and a build for another platform is unaffected.
 - **Browser.** Desktop Chrome 148 or newer, where the
   [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) ships without
   a flag or origin-trial token, on a page served from `localhost` or HTTPS.
-  Older Chrome builds and other Chromium browsers may expose it only behind a
-  flag. Firefox, Safari and mobile Chrome do not define `LanguageModel` at
-  all; the arm reports `unavailableDeviceUnsupported` there instead of
-  throwing.
+  Older Chrome builds may expose it only behind a flag. **Microsoft Edge**
+  exposes the same API as a
+  [developer preview](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/prompt-api)
+  backed by Aion Instruct: Edge 158 or newer (159 on Linux), with **Prompt
+  API** enabled in `edge://flags` and a restart (in Canary, Dev and Beta that
+  also turns on *On-device AI*; elsewhere it is under Settings › Copilot and
+  AI), or an origin-trial token for production sites. Firefox, Safari and
+  mobile browsers do not define `LanguageModel` at all; the arm reports
+  `unavailableDeviceUnsupported` there instead of throwing.
+- **Which browser.** Chrome and Edge expose the same global, so the arm tells
+  them apart from User-Agent Client Hints (`navigator.userAgentData.brands`),
+  falling back to the User-Agent string. `LocalAi.capabilities()` then
+  reports `promptApiProvider` (`chrome`, `edge` or `other`), `vendor`
+  (`'Google Chrome'`, `'Microsoft Edge'`) and `modelName` (`'Gemini Nano'`,
+  `'Aion Instruct'`, or null for another Chromium browser).
+  `backend` stays `LocalAiBackendKind.chromePromptApi` on both, so existing
+  switches keep working.
+  ```dart
+  final caps = await LocalAi.capabilities();
+  print('${caps.vendor ?? 'Browser'} · ${caps.modelName ?? 'unknown model'}');
+  ```
 - **Sampling.** Chrome no longer lets a web page set `temperature` or `topK`.
   On a Chrome without `LanguageModel.params()` the arm leaves both out of the
   session and says so once in the console; the browser's defaults apply.
-- **Device.** Chrome's own floors for Gemini Nano — roughly 22 GB free disk
-  and an eligible GPU. Chrome collapses every one of those into a bare
-  `'unavailable'` with no reason attached, which is why
-  `LocalAi.availabilityReason()` returns the list of common causes rather
-  than a single diagnosis.
+- **Device.** Chrome's floors for Gemini Nano are roughly 22 GB free disk
+  and a GPU with more than 4 GB VRAM (or 16 GB RAM and 4 cores). Edge's for
+  Aion Instruct are 20 GB free disk, a GPU with 3 GB VRAM and a device
+  performance class of "Medium" or better (see `edge://on-device-internals`).
+  Both collapse every failure into a bare `'unavailable'` with no reason
+  attached, which is why `LocalAi.availabilityReason()` returns the common
+  causes for the detected browser rather than a single diagnosis.
+- **Edge differences.** Edge's preview documents no `params()`, no sampling
+  options, no `measureContextUsage`/`contextWindow`, no `contextoverflow` and
+  text input only. The arm probes each of these rather than assuming them:
+  `supportsTokenCount` is false when `LanguageModel.prototype` has no measure
+  method, `tokenLimit()`/`contextUsage()` return null, and no image
+  `expectedInputs` are requested. Edge 158+ also watermarks free-text output
+  (not `responseConstraint` output).
 - **Download.** The weights are the browser's, not the app's.
   `LocalAi.ensureReady()` creates a throwaway session to trigger (and dedupe)
-  Chrome's download and reports progress as a 0-100 fraction shaped like the
-  native hosts' byte pair. Chrome only starts that download inside a user
-  gesture, so call `ensureReady()` from a click or key handler (an "Enable
+  the browser's download and reports progress as a 0-100 fraction shaped like
+  the native hosts' byte pair (Chrome reports `loaded` as a fraction, Edge as
+  `loaded`/`total`; both are normalised). Chrome only starts that download
+  inside a user gesture, so call `ensureReady()` from a click or key handler (an "Enable
   AI" button), not at start-up; outside one it throws
   `LocalAiUserActivationRequiredException` straight away.
 
@@ -971,12 +998,13 @@ class _LocalAiExampleState extends State<LocalAiExample> {
 - Structured output is native (`GenerateStructuredJsonResponseAsync`); native tools are not exposed by Windows AI.
 - The arm compiles in CI; device validation on Copilot+ hardware remains a release requirement.
 
-#### Web (Chrome)
+#### Web (Chrome and Edge)
 
-- Nothing to configure at build time (see [Web setup](#web-chrome-setup)); the
+- Nothing to configure at build time (see [Web setup](#web-chrome-and-edge-setup)); the
   gates are the browser's — the Prompt API being enabled, disk space and GPU.
 - `LocalAi.availabilityReason()` explains a missing `LanguageModel` global and
-  Chrome's reasonless `'unavailable'`; `ensureReady()` drives the download,
+  the browser's reasonless `'unavailable'` (with Chrome- or Edge-specific
+  causes); `ensureReady()` drives the download,
   and must be called from a user gesture while the model is still
   downloadable (otherwise it throws `LocalAiUserActivationRequiredException`).
 - The browser session owns the conversation, so only the pending turn is sent
@@ -1041,9 +1069,9 @@ to another backend — the flutter_gemma bridge above being the obvious one.
   and rejected: Gemini Nano answered in prose instead of performing the call
   often enough that the capability flag would have lied.
 - **Windows tool calls.** Windows AI Foundry exposes no function-calling API.
-- **Web outside Chrome, and Chrome without the Prompt API.** The arm is the
-  Prompt API; no other browser ships it, and Chrome exposes `LanguageModel`
-  on desktop from 148 on. Without the global, `LocalAi.availability()` returns
+- **Web outside Chrome and Edge, or without the Prompt API.** The arm is the
+  Prompt API; Chrome exposes `LanguageModel` on desktop from 148 on, and Edge
+  from 158 on behind a flag (developer preview). Without the global, `LocalAi.availability()` returns
   `unavailableDeviceUnsupported` and `capabilities()` reports the backend as
   unsupported — the page still builds and runs, so gate the feature and fall
   back. Image input and tool calling stay unavailable even where the API is

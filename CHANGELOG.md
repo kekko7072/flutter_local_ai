@@ -1,3 +1,25 @@
+## 0.5.1
+
+* **Web: Microsoft Edge's Prompt API.** Edge (158+, developer preview behind
+  `edge://flags` → "Prompt API") exposes the same `LanguageModel` global as
+  Chrome but runs Aion Instruct, not Gemini Nano. The web arm now detects the
+  browser from User-Agent Client Hints (`navigator.userAgentData.brands`),
+  falling back to the User-Agent string, and no longer labels every browser
+  "Gemini Nano".
+* `LocalAiBackendCapabilities` gains optional `vendor` (`'Google Chrome'`,
+  `'Microsoft Edge'`), `modelName` (`'Gemini Nano'`, `'Aion Instruct'`) and
+  `promptApiProvider` (new `LocalAiPromptApiProvider` enum: `chrome`, `edge`,
+  `other`); `LocalAiPlatformInfo` gains `vendor` and `modelName`. All are
+  null where unknown (native hosts, a browser without the Prompt API, another
+  Chromium browser's model). Backward compatible: the backend stays
+  `chromePromptApi` on both browsers, and Chrome's `apiName` is unchanged.
+* Edge differences are probed, not assumed: `supportsTokenCount` reflects
+  whether `LanguageModel.prototype` has a measure method (Edge documents
+  none), Edge is never asked for image `expectedInputs`, and download progress
+  is normalised from Edge's `loaded`/`total` as well as Chrome's fraction.
+  `availabilityReason()` and the user-gesture error give Chrome- or
+  Edge-specific setup advice.
+
 ## 0.5.0
 
 **Upgrade default: on-device only.** Neither installing this update nor enabling
