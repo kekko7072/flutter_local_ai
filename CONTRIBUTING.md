@@ -175,6 +175,13 @@ Windows AI is compile-gated behind `WINDOWS_AI_AVAILABLE`; with the gate off
 the backend reports `windowsAiFoundryUnconfigured` and refuses to generate,
 which is the expected state until the WinRT headers are generated.
 
+The Apple host builds two ways: Swift Package Manager (Flutter's default since
+3.44) through `darwin/flutter_local_ai/Package.swift`, and CocoaPods through
+`darwin/flutter_local_ai.podspec`. Both compile `darwin/flutter_local_ai/Classes`.
+`Package.swift` must keep its dependency on Flutter's `FlutterFramework`
+package; the CI `apple` job builds the example through SwiftPM on macOS and
+the iOS simulator and fails if Flutter reports it missing.
+
 ## Releasing
 
 Publishing is driven by tags, and pub.dev authenticates the run by its OIDC

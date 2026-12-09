@@ -15,6 +15,13 @@ answer, rather than on `Platform.isX` or an OS version check — a capability
 table read at compile time is how a feature ships enabled on a device that
 cannot run it.
 
+On iOS and macOS the plugin builds with Swift Package Manager (Flutter's
+default since 3.44) or CocoaPods. Both use the same sources in
+`darwin/flutter_local_ai/Classes`: `Package.swift` depends on Flutter's
+`FlutterFramework` package, as Flutter 3.44 requires of plugins, and the
+podspec on `Flutter` / `FlutterMacOS`. CI builds the example for macOS and the
+iOS simulator through Swift Package Manager.
+
 The weights are OS-managed; this package bundles no checkpoint.
 `LocalAi.ensureReady()` can therefore start a sizeable system download — the
 Windows GPU model most of all — so explain what is about to happen and obtain
@@ -34,6 +41,7 @@ version alone.
 | Exact text token count | OS / SDK 26.4+ | SDK tokenizer | Estimate | `measureContextUsage`, `measureInputUsage` on older builds; needs an open session |
 | Context size (`tokenLimit`) | `SystemLanguageModel.contextSize` (4096 on OS 26, the size OS 27 reports from 27); SDK 26.4+, null on older SDKs or OS | `getTokenLimit`, per device | Null; Windows AI reports no context size | Session `contextWindow`, `inputQuota` on older builds; null when unlimited |
 | Explicit thinking control | Not exposed | Not bridged | Not exposed | Not exposed |
+| Guardrails | `defaultMode`, `permissive` (`permissiveContentTransformations`) on `SystemLanguageModel`; not applied to PCC | Ignored | Ignored | Ignored |
 | Execution policy | all four; cloud = PCC | all four; cloud = Firebase AI Logic | `onDeviceOnly`; others fail explicitly | `onDeviceOnly`; others fail explicitly |
 | Cloud readiness | PCC availability; managed entitlement validated when used | SDK present; Firebase/App Check/model configuration validated when used | Not supported | Not supported |
 

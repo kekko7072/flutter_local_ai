@@ -217,6 +217,45 @@ jobs:
         run: flutter build windows --debug --verbose
         working-directory: example
 
+  # Swift Package Manager is Flutter's default for iOS and macOS since 3.44,
+  # and Flutter only resolves Flutter/FlutterMacOS for a plugin whose
+  # Package.swift depends on the FlutterFramework package. Nothing on the
+  # Linux legs compiles Swift, so this job builds the example through SwiftPM
+  # on both Apple platforms and fails on the tool's plugin SwiftPM warning.
+  # Compilation only: the runner has no Apple Intelligence.
+  apple:
+    name: Apple build (${{ matrix.platform }}, Swift Package Manager)
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            build: flutter build macos --debug
+          - platform: ios
+            build: flutter build ios --simulator --debug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_PINNED }}
+          cache: true
+      - run: flutter config --enable-swift-package-manager
+      - run: flutter pub get
+        working-directory: example
+      - name: Build the example (${{ matrix.platform }})
+        working-directory: example
+        run: |
+          set -o pipefail
+          ${{ matrix.build }} 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Fail on plugin Swift Package Manager warnings
+        run: |
+          if grep -E "flutter_local_ai (does not have Swift Package Manager support|has a Package.swift .* missing a dependency)" "$RUNNER_TEMP/build.log"; then
+            echo "::error::darwin/flutter_local_ai/Package.swift must depend on FlutterFramework."
+            exit 1
+          fi
+
   # The native hosts are generated from pigeon.dart. Hand-editing the output
   # is easy and silently survives review until a wire mismatch shows up on a
   # device, so the build refuses a diff between what is committed and what

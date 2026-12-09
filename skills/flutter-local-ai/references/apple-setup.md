@@ -16,3 +16,14 @@ PCC needs connectivity and is subject to service availability, rate limits,
 timeouts, and daily per-user quota. The plugin maps these to stable generation
 error codes. Validate on a physical eligible device; simulator/build success
 does not validate entitlement or service access.
+
+`GenerationConfig.guardrails` (and `openSession(guardrails: 'permissive')`)
+selects `permissiveContentTransformations` on the on-device
+`SystemLanguageModel` only. It never enables cloud execution, is not applied to
+PCC, and is ignored on Android, Windows and web. Changing the mode on the shared
+`FlutterLocalAi` session starts a fresh conversation, so keep it constant across
+turns.
+
+The plugin ships both a `Package.swift` (depending on Flutter's
+`FlutterFramework` package) and a podspec. Swift Package Manager is Flutter's
+default since 3.44; no Podfile or package edits are needed.

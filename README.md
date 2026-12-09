@@ -51,8 +51,11 @@ Text generation (blocking or streamed), structured JSON outputs, tool calling, a
 | Exact token counts | ✅ OS 26.4+       | ✅                 | ❌ estimate        | ✅           |
 | Context size       | ✅ SDK 26.4+      | ✅ per device      | ❌ null            | ✅           |
 | Concurrent sessions | ✅               | ✅                 | ✅                 | ✅           |
+| Guardrails (`permissive`) | ✅ on-device model only | ➖ ignored | ➖ ignored | ➖ ignored |
+| Opt-in cloud execution (alpha) | ⚠️ PCC, OS 27 + Apple-approved entitlement | ⚠️ Firebase AI Logic hybrid | ❌ fails explicitly | ❌ fails explicitly |
 
 *Summarization is achieved through text-generation prompts and shares the same API surface.
+➖ means the setting is accepted and has no effect on that backend.
 
 "Unverified" means the code compiles against the vendor SDK but has not yet
 run on a device that meets the vendor's hardware requirements; see
@@ -187,6 +190,29 @@ dependencies:
   flutter_local_ai: ^0.5.0
 ```
 
+### Upgrading to 0.5.0
+
+Nothing changes at runtime for existing apps: the default execution policy is
+`onDeviceOnly` and the default guardrails mode is Apple's default. The full
+list is in the [CHANGELOG](CHANGELOG.md#050).
+
+- **Apps** need no code change. To use the new features, opt in with
+  `GenerationConfig(guardrails: Guardrails.permissive)` (Apple only, see
+  [Guardrails](#guardrails-currently-apple-only)) or
+  `LocalAiModel.create(executionPolicy: ...)` (see
+  [opt-in cloud execution](#unified-on-device-and-opt-in-cloud-execution-050)).
+- **Custom `LocalAiHost` implementations** (and test doubles that do not
+  extend `FakeLocalAiHost`) must update `createModel` / `createSession`:
+  accept the `executionPolicy`, `android` and optional `String? guardrails`
+  arguments and return a `LocalAiModelSelection`. A host without cloud support returns an
+  on-device selection for `onDeviceOnly` and throws
+  `LocalAiUnsupportedException` for the cloud-capable policies; a host without
+  guardrails ignores the argument.
+- **iOS / macOS with Swift Package Manager** (on by default since Flutter
+  3.44): the plugin's `Package.swift` now depends on Flutter's
+  `FlutterFramework` package, so `flutter build ios` / `flutter build macos`
+  no longer warn that the plugin lacks it. CocoaPods builds are unaffected.
+
 ### Upgrading from 0.1.x
 
 0.2.0 has three breaking changes. The full list is in the
@@ -249,6 +275,10 @@ Build with Xcode 26 or newer for Foundation Models. Xcode 26.4 plus OS 26.4
 enables exact token counts. Image input is guarded behind the OS 27 SDK /
 Swift 6.4 compiler and OS 27 runtime; that branch still needs validation with
 Xcode 27. Always inspect `LocalAi.capabilities()` before enabling images.
+
+The plugin supports both Swift Package Manager (Flutter's default since 3.44)
+and CocoaPods; no Podfile or package edits are needed. To force CocoaPods, run
+`flutter config --no-enable-swift-package-manager`.
 
 ### Windows setup
 
@@ -916,6 +946,7 @@ class _LocalAiExampleState extends State<LocalAiExample> {
 - **Automatic fallback**: If you don't call `initialize()` explicitly, it will be called automatically with default instructions when you first generate text. However, it's recommended to call it explicitly to set your custom instructions.
 - **Model availability**: Requires OS 26+, eligible hardware and enabled, ready Apple Intelligence.
 - **Structured outputs and tool calls**: Both are native FoundationModels features. Check `getPlatformInfo().supportsStructuredOutput` before passing a schema in cross-platform code.
+- **Guardrails**: `GenerationConfig.guardrails` / `openSession(guardrails:)` apply to the on-device `SystemLanguageModel` only. Changing the mode on the shared `FlutterLocalAi` session starts a fresh conversation.
 
 #### Android
 

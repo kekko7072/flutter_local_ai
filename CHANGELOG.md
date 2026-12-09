@@ -3,42 +3,48 @@
 **Upgrade default: on-device only.** Neither installing this update nor enabling
 permissive guardrails opts into cloud execution. Cloud-capable policies must be
 selected explicitly; unavailable local models do not trigger cloud fallback.
-
-* Add `GenerationConfig.guardrails` with `Guardrails.defaultMode` (default)
-  and `Guardrails.permissive`. **Currently supported only on Apple Foundation
-  Models (iOS/macOS). Android, Windows, and web ignore this setting.**
-* Permissive mode uses Apple's `permissiveContentTransformations` for free-form
-  text transformations of sensitive source material. It does not disable model
-  refusals or relax guided/structured generation guardrails.
-* Switching modes on Apple closes the shared session and starts a fresh
-  conversation, losing its previous history. Other backends keep their session.
-* Session API callers can pass `guardrails: 'permissive'` to `openSession`.
+Migration steps are in the README under "Upgrading to 0.5.0".
 
 ### Breaking changes
 
-* Custom `LocalAiHost` implementations must accept the optional
-  `String? guardrails` named argument in `createSession`. Hosts without support
-  can ignore it. Regenerated native channel bindings include this argument.
+These only affect code that implements `LocalAiHost` itself (a test double
+extending `FakeLocalAiHost` is already updated).
 
-* **Custom `LocalAiHost` implementations now return a
-  `LocalAiModelSelection` from `createModel` / `createSession` and accept an
-  execution policy.** Defaults preserve `onDeviceOnly`; implementations that
-  cannot route to PCC should throw `LocalAiUnsupportedException` for unsupported
-  cloud-capable policies.
+* **`createModel` / `createSession` return a `LocalAiModelSelection` and accept
+  an execution policy and an optional `LocalAiAndroidConfiguration`.**
+  Defaults preserve `onDeviceOnly`; implementations that cannot route to the
+  cloud should throw `LocalAiUnsupportedException` for cloud-capable policies.
+* **`createSession` accepts an optional `String? guardrails` named argument.**
+  Hosts without support can ignore it. Regenerated native channel bindings
+  include this argument.
 
 ### New
 
-* **Unified Apple and Android execution policies.** Pass
+* **Apple guardrails** (#42, thanks [@jonafeucht](https://github.com/jonafeucht)).
+  `GenerationConfig.guardrails` takes `Guardrails.defaultMode` (default) or
+  `Guardrails.permissive`; the session API takes
+  `openSession(guardrails: 'permissive')`. **Currently supported only on
+  Apple Foundation Models (iOS/macOS). Android, Windows, and web ignore this
+  setting.**
+  * Permissive mode uses Apple's `permissiveContentTransformations` for
+    free-form text transformations of sensitive source material. It does not
+    disable model refusals or relax guided/structured generation guardrails,
+    and it is not applied to Private Cloud Compute.
+  * Switching modes on Apple closes the shared session and starts a fresh
+    conversation, losing its previous history. Other backends keep their
+    session.
+* **Unified Apple and Android execution policies (alpha, #38).** Pass
   `LocalAiExecutionPolicy.onDeviceOnly` (the default), `cloudOnly`,
   `preferOnDevice`, or `preferCloud` to `LocalAiModel.create`. Apple maps the
   cloud path to Private Cloud Compute. Android maps it to Firebase AI Logic
   hybrid inference and requires an explicit `LocalAiAndroidConfiguration`
-  cloud model. Models and sessions expose the
-  resolved `executionLocation`, `provider`, and `fallbackUsed`. Backend
-  capabilities expose PCC SDK support and runtime readiness separately.
-  PCC is compile- and runtime-gated to iOS/macOS 27, requires Apple's managed
-  entitlement and connectivity, and maps quota, network, service, timeout,
-  and rate-limit failures to stable generation error codes.
+  cloud model. Windows and web reject cloud-capable policies explicitly.
+  Models and sessions expose the resolved `executionLocation`, `provider`, and
+  `fallbackUsed`. Backend capabilities expose PCC SDK support and runtime
+  readiness separately. PCC is compile- and runtime-gated to iOS/macOS 27,
+  requires Apple's managed entitlement and connectivity, and maps quota,
+  network, service, timeout, and rate-limit failures to stable generation
+  error codes.
 * **Per-response routing metadata.** `LocalAiSession.getResponseWithMetadata()`
   returns `LocalAiGenerationResult`, including the provider and actual
   execution location. This is authoritative for Android hybrid requests;
@@ -48,6 +54,15 @@ selected explicitly; unavailable local models do not trigger cloud fallback.
   `18.2.0` plus its experimental on-device extension `16.0.0-beta08`.
   Android function calling remains deliberately disabled until it can match
   Apple's typed Dart callback and result-reinjection semantics.
+
+### Fixed
+
+* **Swift Package Manager on Flutter 3.44+** (#42). The plugin's
+  `Package.swift` now depends on Flutter's `FlutterFramework` package, as
+  Flutter requires of plugins now that Swift Package Manager is on by default;
+  without it `flutter build ios` / `macos` warned that the plugin was missing
+  the dependency. The example's macOS app builds through Swift Package Manager,
+  and CI now builds the example for macOS and the iOS simulator that way.
 
 ## 0.4.1
 
