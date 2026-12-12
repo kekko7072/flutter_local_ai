@@ -79,9 +79,10 @@ internal class LocalAiSessionService(
     generativeModel ?: Generation.getClient().also { generativeModel = it }
   }
 
-  private class SessionState(
+  internal class SessionState(
     val temperature: Float,
     val topK: Int,
+    val topP: Float?,
     val maxOutputTokens: Int?,
     val systemInstruction: String?,
     val executionPolicy: LocalAiExecutionPolicy,
@@ -467,12 +468,10 @@ internal class LocalAiSessionService(
       return
     }
     try {
-      // topP has no Prompt API builder parameter. It is accepted for
-      // cross-platform parity and deliberately not applied, rather than
-      // silently mapped onto topK.
       val state = SessionState(
         temperature = temperature.toFloat(),
         topK = topK.toInt(),
+        topP = topP?.toFloat(),
         maxOutputTokens = maxOutputTokens
           ?.toInt()
           ?.coerceIn(MAX_OUTPUT_TOKENS_MIN, MAX_OUTPUT_TOKENS_MAX),
@@ -561,12 +560,10 @@ internal class LocalAiSessionService(
         ?.toInt()
         ?.coerceIn(MAX_OUTPUT_TOKENS_MIN, MAX_OUTPUT_TOKENS_MAX)
         ?: state.maxOutputTokens
-    // topP has no Prompt API builder parameter, on the session or the
-    // request. Accepted for cross-platform parity and deliberately dropped
-    // rather than mapped onto topK, which means something else.
+    val topP: Float? = overrides?.topP?.toFloat() ?: state.topP
   }
 
-  private suspend fun buildRequest(state: SessionState, overrides: GenerationOverrides?) =
+  internal suspend fun buildRequest(state: SessionState, overrides: GenerationOverrides?) =
     EffectiveOptions(state, overrides).let { options ->
       val instruction = state.systemInstruction
       val nativeSystem = !instruction.isNullOrEmpty() && client().isSystemPromptAvailable()
@@ -581,14 +578,17 @@ internal class LocalAiSessionService(
         if (nativeSystem) systemInstruction = SystemInstruction(instruction)
         temperature = options.temperature
         topK = options.topK
+        options.topP?.let { topP = it }
         options.maxOutputTokens?.let { maxOutputTokens = it }
       }
     }
 
   /** Records the model's turn and clears the consumed image, so the next
    *  turn starts from a clean multimodal slate. */
-  private fun commitTurn(state: SessionState, text: String) {
+  internal fun commitTurn(state: SessionState, text: String) {
     state.transcript.append("\n\n").append(text).append("\n\n")
+    // The SDK may still retain the request during completion/cancellation.
+    // Drop our references; never recycle bitmaps shared with an SDK request.
     state.images.clear()
     state.turnStart = state.transcript.length
   }
@@ -596,7 +596,7 @@ internal class LocalAiSessionService(
   /** Undoes the pending turn's prompt after a generate that produced nothing.
    *  Images are deliberately kept: the caller still holds the turn and a
    *  retry re-adds only the text. */
-  private fun rewindTurn(state: SessionState) {
+  internal fun rewindTurn(state: SessionState) {
     if (state.transcript.length > state.turnStart) {
       state.transcript.setLength(state.turnStart)
     }
@@ -619,6 +619,7 @@ internal class LocalAiSessionService(
     val generationConfig = generationConfig {
       temperature = options.temperature
       topK = options.topK
+      options.topP?.let { topP = it }
       options.maxOutputTokens?.let { maxOutputTokens = it }
     }
     val onDeviceConfig = OnDeviceConfig(

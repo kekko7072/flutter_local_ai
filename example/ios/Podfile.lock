@@ -1,6 +1,6 @@
 PODS:
   - Flutter (1.0.0)
-  - flutter_local_ai (0.5.0):
+  - flutter_local_ai (0.6.0):
     - Flutter
     - FlutterMacOS
   - integration_test (0.0.1):
@@ -21,7 +21,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_local_ai: 5c194e6a1cb19bfe4e2db9b77718cfd7107dbad8
+  flutter_local_ai: 18951896a6d93cfb97bec20ab45eff6f78bdd712
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
 
 PODFILE CHECKSUM: 3ba3a73b1b12adcf321a227a745625fe0888cc82
