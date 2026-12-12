@@ -1,4 +1,4 @@
-## 0.6.0
+## 0.5.1
 
 * Android: upgrade ML Kit Prompt to `1.0.0` GA. Keep minSdk 26 and the
   existing Kotlin toolchain; Firebase hybrid dependencies are unchanged.

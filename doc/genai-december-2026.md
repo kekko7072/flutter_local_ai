@@ -1,6 +1,6 @@
 # December 2026 GenAI compatibility review
 
-Version 0.6.0 upgrades Android to ML Kit Prompt 1.0.0 and applies `topP` to
+Version 0.5.1 upgrades Android to ML Kit Prompt 1.0.0 and applies `topP` to
 direct on-device requests and Firebase cloud requests. Firebase's on-device
 hybrid configuration still has no `topP` option. The Dart API and Pigeon wire
 schema are unchanged. Kotlin 2.3.21 and minSdk 26 remain the project settings.
@@ -13,7 +13,7 @@ call sites and retain runtime capability checks.
 
 | Feature | Android | iOS compatibility / follow-up |
 | --- | --- | --- |
-| Nucleus sampling (`topP`) | Applied by 0.6.0 to direct Prompt and cloud requests | Already implemented with `GenerationOptions.SamplingMode.random(probabilityThreshold:)`; Apple's positive `topK` takes precedence |
+| Nucleus sampling (`topP`) | Applied by 0.5.1 to direct Prompt and cloud requests | Already implemented with `GenerationOptions.SamplingMode.random(probabilityThreshold:)`; Apple's positive `topK` takes precedence |
 | Structured output and tools | Still not bridged; GA does not make these stable | Already bridged through Foundation Models schemas and tool callbacks; use advertised capabilities |
 | Session history | Plugin replays its transcript; ML Kit caching remains experimental | Existing native `LanguageModelSession` retains history |
 | Persistent sessions / compaction | Agent alpha2 offers vendor APIs, but is not a dependency | A shared persistence or compaction API would need explicit lifecycle, privacy, and transcript design; not part of this release |

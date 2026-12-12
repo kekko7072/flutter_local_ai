@@ -3,7 +3,7 @@ name: flutter_local_ai
 description: >-
   On-device AI by default, opt-in cloud for Flutter: Apple Foundation Models/PCC,
   Android Gemini Nano/Firebase AI Logic, Windows AI Foundry, Chrome Prompt API.
-version: 0.6.0
+version: 0.5.1
 homepage: https://github.com/kekko7072/flutter_local_ai
 topics:
   - ai
