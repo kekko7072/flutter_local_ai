@@ -234,9 +234,9 @@ list is in the [CHANGELOG](CHANGELOG.md#050).
 ### Android setup
 
 Requires Flutter 3.44+. Use `minSdk = 26` and Kotlin **2.3.21** in the
-consuming app. ML Kit Prompt
-API beta4 is built with Kotlin 2.3 metadata. See the repository's Android
-example for a complete configuration. Use the current compiler DSL:
+consuming app. Prompt 1.0.0 itself requires Kotlin 2.0+; the repository keeps
+its existing Kotlin toolchain for Firebase hybrid compatibility. See the
+repository's Android example for a complete configuration. Use the current compiler DSL:
 
 ```kotlin
 kotlin {
@@ -246,12 +246,23 @@ kotlin {
 }
 ```
 
-The plugin supplies `com.google.mlkit:genai-prompt:1.0.0-beta4` and its
+The plugin supplies `com.google.mlkit:genai-prompt:1.0.0` and its
 transitive dependencies; do not copy older ML Kit version pins into the app.
 Compatible AICore hardware and model availability are required for inference.
 API 26 is an installation floor, not a hardware compatibility guarantee.
+Session and per-call `topP` are applied to direct ML Kit requests and Firebase
+cloud requests. Firebase's on-device hybrid configuration does not expose
+`topP`, so that path still ignores it.
 Use `LocalAi.availability()` / `LocalAi.ensureReady()` and Google's current
 [Prompt API setup guide](https://developers.google.com/ml-kit/genai/prompt/android/get-started).
+
+Prompt GA does not enable experimental APIs in this plugin. Prefix/session
+caching, structured output, and function calling require Kotlin
+`@OptIn(ExperimentalGenAiApi::class)` when integrated; the current Android
+bridge uses none of them. The Decision and Agent alpha APIs and AppFunctions
+are separate integrations, not capabilities supplied by this dependency bump.
+See the [December 2026 compatibility review](doc/genai-december-2026.md) for
+iOS parity, follow-up features, and native regression-test commands.
 
 #### Android cloud / hybrid setup
 

@@ -41,6 +41,11 @@ android {
 
     defaultConfig {
         minSdk 26  // Required for ML Kit GenAI
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
     }
 }
 
@@ -50,7 +55,11 @@ dependencies {
     // it is not part of the Firebase BoM yet.
     implementation 'com.google.firebase:firebase-ai:18.2.0'
     implementation 'com.google.firebase:firebase-ai-ondevice:16.0.0-beta08'
-    implementation 'com.google.mlkit:genai-prompt:1.0.0-beta4'
+    implementation 'com.google.mlkit:genai-prompt:1.0.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
 }
 
 kotlin {

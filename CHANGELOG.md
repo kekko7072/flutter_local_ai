@@ -1,3 +1,16 @@
+## 0.5.1
+
+* Android: upgrade ML Kit Prompt to `1.0.0` GA. Keep minSdk 26 and the
+  existing Kotlin toolchain; Firebase hybrid dependencies are unchanged.
+* Android: honor session and per-call `topP` in direct on-device requests
+  and Firebase cloud generation. Firebase's on-device hybrid configuration
+  still has no `topP` option.
+* Add native request/bitmap lifetime and Dart platform-channel serialization
+  regression tests. Experimental caching, structured output, tool calling,
+  Decisions, Agents, and AppFunctions are not enabled by this upgrade.
+* Document iOS parity and follow-up integration options in the
+  [December 2026 compatibility review](doc/genai-december-2026.md).
+
 ## 0.5.0
 
 **Upgrade default: on-device only.** Neither installing this update nor enabling

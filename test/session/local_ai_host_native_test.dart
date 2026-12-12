@@ -1,10 +1,71 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_local_ai/flutter_local_ai.dart';
 import 'package:flutter_local_ai/src/session/local_ai_host_native.dart';
+import 'package:flutter_local_ai/src/pigeon/local_ai_api.g.dart' as wire;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('native channel serialization', () {
+    const prefix = 'dev.flutter.pigeon.flutter_local_ai.LocalAiService.';
+    const codec = wire.LocalAiService.pigeonChannelCodec;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    tearDown(() {
+      messenger.setMockMessageHandler('${prefix}generateResponse', null);
+      messenger.setMockMessageHandler('${prefix}addImage', null);
+    });
+
+    test('sampling and response metadata survive the Pigeon codec', () async {
+      messenger.setMockMessageHandler('${prefix}generateResponse', (
+        data,
+      ) async {
+        final args = codec.decodeMessage(data)! as List<Object?>;
+        expect(args[0], 0x100000001);
+        final options = args[1]! as wire.GenerationOverrides;
+        expect(options.topP, 0.65);
+        expect(options.topK, 17);
+        expect(options.temperature, isNull);
+        expect(options.maxOutputTokens, 512);
+        return codec.encodeMessage([
+          wire.LocalAiGenerationResult(
+            text: 'Hello 🌍',
+            executionLocation: wire.LocalAiExecutionLocation.onDevice,
+            provider: 'Google ML Kit GenAI',
+          ),
+        ]);
+      });
+      final result = await NativeLocalAiHost().generateResponse(
+        0x100000001,
+        overrides: const LocalAiGenerationOverrides(
+          topP: 0.65,
+          topK: 17,
+          maxOutputTokens: 512,
+        ),
+      );
+      expect(result.text, 'Hello 🌍');
+      expect(result.executionLocation, LocalAiExecutionLocation.onDevice);
+      expect(result.provider, 'Google ML Kit GenAI');
+    });
+
+    test('image bytes remain binary and preserve unsigned values', () async {
+      final bytes = Uint8List.fromList([0, 127, 128, 255]);
+      messenger.setMockMessageHandler('${prefix}addImage', (data) async {
+        final args = codec.decodeMessage(data)! as List<Object?>;
+        expect(args[0], 0x100000001);
+        expect(args[1], isA<Uint8List>());
+        expect(args[1], bytes);
+        return codec.encodeMessage([null]);
+      });
+      await NativeLocalAiHost().addImage(
+        sessionId: 0x100000001,
+        imageBytes: bytes,
+      );
+      expect(bytes, [0, 127, 128, 255]);
+    });
+  });
 
   /// Makes the native [method] fail with platform error [code] and
   /// [details].
