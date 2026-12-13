@@ -14,6 +14,10 @@
   `supportsToolCalling` instead of only on iOS/macOS, and
   `example/integration_test/android_tool_calling_test.dart` checks a real
   tool round on device.
+* Docs: the README capability table, Tool Calls, genUI + tool calls and
+  Android notes, `doc/platform-support.md` and the bundled skill now describe
+  Android tool calling and tell apps to gate tools on `supportsToolCalling`
+  rather than on the platform.
 * Tool calling is no longer listed among the ML Kit features left disabled:
   experimental caching, structured output, Decisions, Agents, and
   AppFunctions remain not enabled.
