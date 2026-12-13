@@ -239,6 +239,8 @@ jobs:
     # matrixing validate: the floor is a promise in pubspec.yaml, and a
     # release that breaks it must not reach pub.dev.
     needs: validate
+    outputs:
+      published-version: ${{ steps.publish_registry.outputs.version }}
     runs-on: ubuntu-latest
     permissions:
       # pub.dev authenticates the run by its OIDC identity, so there is no
@@ -264,13 +266,17 @@ jobs:
       # dry run instead and passes. --force skips the interactive
       # confirmation, not the validation the dry run also performs.
       - name: Publish flutter_local_ai
+        id: publish_registry
         run: |
           flutter pub get
           version=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
           status=$(curl -s -o /dev/null -w '%{http_code}' \
             "https://pub.dev/api/packages/flutter_local_ai/versions/$version")
           case "$status" in
-            404) flutter pub publish --force ;;
+            404)
+              flutter pub publish --force
+              echo "version=$version" >> "$GITHUB_OUTPUT"
+              ;;
             200)
               echo "::notice::$version is already on pub.dev; dry run only."
               flutter pub publish --dry-run ;;
@@ -295,4 +301,31 @@ jobs:
               --verify-tag \
               --title "flutter_local_ai $version" \
               --notes-file notes.md
+          fi
+
+  notify-universal-local-ai:
+    name: Notify Universal Local AI
+    needs: [publish]
+    if: ${{ always() && needs.publish.outputs.published-version != '' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send release event to the umbrella repository
+        env:
+          GH_TOKEN: ${{ secrets.ULA_UMBRELLA_DISPATCH_TOKEN }}
+          VERSION: ${{ needs.publish.outputs.published-version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::Not a stable release; no catalog dispatch."
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::ULA_UMBRELLA_DISPATCH_TOKEN is not set; the scheduled catalog check is the fallback."
+            exit 0
+          fi
+          if ! gh api --method POST repos/kekko7072/universal_local_ai/dispatches \
+            -f event_type=ula-package-release \
+            -f "client_payload[source]=$GITHUB_REPOSITORY" \
+            -f "client_payload[version]=$VERSION"; then
+            echo "::warning::Package was published but the catalog event failed; check the umbrella dispatch token."
           fi
