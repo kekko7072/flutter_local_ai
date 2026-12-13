@@ -19,8 +19,8 @@ Read only the references needed for the task:
 Always query `LocalAi.capabilities()` at runtime. Do not infer capability from
 `Platform.isX`, an OS version, or the policy alone. Use
 `getResponseWithMetadata()` when the app must know whether a hybrid request was
-local or cloud. Keep Android tool calling disabled until the package advertises
-`supportsToolCalling`; do not simulate a weaker prompt-based substitute.
+local or cloud. Android tools require `onDeviceOnly` and a runtime
+`supportsToolCalling` result; do not simulate a prompt-based substitute.
 
 0.5.0 cloud support is alpha. Require physical-device validation and explicit
 privacy/UI disclosure before treating cloud-capable policies as production

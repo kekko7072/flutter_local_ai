@@ -130,7 +130,11 @@ Duration? _retryDelay(Object? milliseconds) =>
 ///
 /// Also serves as the Dart end of the tool-calling callback — the native side
 /// suspends generation, asks us to run a tool, and resumes with the result.
-class NativeLocalAiHost implements LocalAiHost, wire.LocalAiToolRunner {
+class NativeLocalAiHost
+    implements
+        LocalAiHost,
+        wire.LocalAiToolRunner,
+        LocalAiSessionMaintenanceHost {
   NativeLocalAiHost() {
     wire.LocalAiToolRunner.setUp(this);
   }
@@ -362,6 +366,44 @@ class NativeLocalAiHost implements LocalAiHost, wire.LocalAiToolRunner {
       ),
     ),
   );
+
+  @override
+  Future<LocalAiSessionFeatures> sessionFeatures(int sessionId) async {
+    final features = await _service.sessionFeatures(sessionId);
+    return LocalAiSessionFeatures(
+      supportsPrewarming: features.contains('prewarm'),
+      supportsPromptPrefixPrewarming: features.contains('promptPrefix'),
+      supportsSnapshots: features.contains('snapshots'),
+      supportsCompaction: features.contains('compaction'),
+    );
+  }
+
+  static Future<T> _maintenance<T>(int sessionId, Future<T> operation) =>
+      _busy(sessionId, operation).catchError(
+        (Object error) => throw LocalAiUnsupportedException(
+          'sessionMaintenance',
+          (error as PlatformException).message ?? 'Unsupported operation.',
+        ),
+        test: (error) =>
+            error is PlatformException &&
+            error.code == 'SESSION_FEATURE_UNSUPPORTED',
+      );
+
+  @override
+  Future<void> prewarmSession(int sessionId, {String? promptPrefix}) =>
+      _maintenance(sessionId, _service.prewarmSession(sessionId, promptPrefix));
+
+  @override
+  Future<String> exportSession(int sessionId) =>
+      _maintenance(sessionId, _service.exportSession(sessionId));
+
+  @override
+  Future<void> restoreSession(int sessionId, String snapshot) =>
+      _maintenance(sessionId, _service.restoreSession(sessionId, snapshot));
+
+  @override
+  Future<void> compactSession(int sessionId, String summary) =>
+      _maintenance(sessionId, _service.compactSession(sessionId, summary));
 
   /// Maps `SESSION_BUSY` to the type the web host throws for the same misuse.
   static Future<T> _busy<T>(int sessionId, Future<T> call) => call.catchError(

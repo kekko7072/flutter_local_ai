@@ -557,6 +557,12 @@ protocol LocalAiService {
   /// `"permissive"` → `.permissiveContentTransformations`. Other hosts ignore it.
   func createSession(sessionId: Int64, executionPolicy: LocalAiExecutionPolicy, androidCloudModelName: String?, temperature: Double, topK: Int64, topP: Double?, maxOutputTokens: Int64?, systemInstruction: String?, tools: [ToolSpec]?, guardrails: String?, completion: @escaping (Result<LocalAiModelSelection, Error>) -> Void)
   func closeSession(sessionId: Int64, completion: @escaping (Result<Void, Error>) -> Void)
+  /// Session-specific maintenance capabilities, including routing limits.
+  func sessionFeatures(sessionId: Int64, completion: @escaping (Result<[String], Error>) -> Void)
+  func prewarmSession(sessionId: Int64, promptPrefix: String?, completion: @escaping (Result<Void, Error>) -> Void)
+  func exportSession(sessionId: Int64, completion: @escaping (Result<String, Error>) -> Void)
+  func restoreSession(sessionId: Int64, snapshot: String, completion: @escaping (Result<Void, Error>) -> Void)
+  func compactSession(sessionId: Int64, summary: String, completion: @escaping (Result<Void, Error>) -> Void)
   func addQueryChunk(sessionId: Int64, text: String, completion: @escaping (Result<Void, Error>) -> Void)
   func addImage(sessionId: Int64, imageBytes: FlutterStandardTypedData, completion: @escaping (Result<Void, Error>) -> Void)
   func generateResponse(sessionId: Int64, overrides: GenerationOverrides?, completion: @escaping (Result<LocalAiGenerationResult, Error>) -> Void)
@@ -753,6 +759,95 @@ class LocalAiServiceSetup {
       }
     } else {
       closeSessionChannel.setMessageHandler(nil)
+    }
+    /// Session-specific maintenance capabilities, including routing limits.
+    let sessionFeaturesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.sessionFeatures\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      sessionFeaturesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! Int64
+        api.sessionFeatures(sessionId: sessionIdArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      sessionFeaturesChannel.setMessageHandler(nil)
+    }
+    let prewarmSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.prewarmSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      prewarmSessionChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! Int64
+        let promptPrefixArg: String? = nilOrValue(args[1])
+        api.prewarmSession(sessionId: sessionIdArg, promptPrefix: promptPrefixArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      prewarmSessionChannel.setMessageHandler(nil)
+    }
+    let exportSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.exportSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      exportSessionChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! Int64
+        api.exportSession(sessionId: sessionIdArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      exportSessionChannel.setMessageHandler(nil)
+    }
+    let restoreSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.restoreSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      restoreSessionChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! Int64
+        let snapshotArg = args[1] as! String
+        api.restoreSession(sessionId: sessionIdArg, snapshot: snapshotArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      restoreSessionChannel.setMessageHandler(nil)
+    }
+    let compactSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.compactSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      compactSessionChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! Int64
+        let summaryArg = args[1] as! String
+        api.compactSession(sessionId: sessionIdArg, summary: summaryArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      compactSessionChannel.setMessageHandler(nil)
     }
     let addQueryChunkChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_local_ai.LocalAiService.addQueryChunk\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

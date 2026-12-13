@@ -69,4 +69,77 @@ class PromptGaTest {
       service.cleanup()
     }
   }
+  @Test
+  fun snapshotRoundTripAndCompactionPreserveConfiguration() {
+    val service = LocalAiSessionService(RuntimeEnvironment.getApplication())
+    try {
+      val source = state().apply { transcript.append("My city is Rome") }
+      service.commitTurn(source, "Noted")
+      val snapshot = service.exportState(source)
+      val restored = state()
+      service.restoreState(restored, snapshot)
+      assertEquals(source.transcript.toString(), restored.transcript.toString())
+      assertEquals(restored.transcript.length, restored.turnStart)
+      val config = service.snapshotConfiguration(restored)
+      service.compactState(restored, "The user lives in Rome.")
+      assertFalse(restored.transcript.contains("Noted"))
+      assertTrue(restored.transcript.contains("The user lives in Rome."))
+      assertEquals(config, service.snapshotConfiguration(restored))
+      val compacted = state()
+      service.restoreState(compacted, service.exportState(restored))
+      assertEquals(restored.transcript.toString(), compacted.transcript.toString())
+    } finally { service.cleanup() }
+  }
+
+  @Test
+  fun invalidOrMismatchedSnapshotsDoNotMutateTheTarget() {
+    val service = LocalAiSessionService(RuntimeEnvironment.getApplication())
+    try {
+      val target = state()
+      val snapshot = service.exportState(state())
+      for (invalid in listOf("not json", snapshot.replace("android-mlkit", "apple-foundation-models"),
+          snapshot.replace("ON_DEVICE_ONLY", "CLOUD_ONLY"),
+          org.json.JSONObject(snapshot).put("configuration", "other").toString(),
+          org.json.JSONObject(snapshot).put("version", 2).toString())) {
+        val error = assertThrows(FlutterError::class.java) { service.restoreState(target, invalid) }
+        assertEquals("INVALID_SESSION_SNAPSHOT", error.code)
+        assertEquals("", target.transcript.toString())
+      }
+      service.compactState(target, "Retain this")
+      val before = target.transcript.toString()
+      val error = assertThrows(FlutterError::class.java) { service.restoreState(target, snapshot) }
+      assertEquals("SESSION_NOT_EMPTY", error.code)
+      assertEquals(before, target.transcript.toString())
+    } finally { service.cleanup() }
+  }
+
+  @Test
+  fun maintenanceRejectsPendingInputAndBusySessions() {
+    val service = LocalAiSessionService(RuntimeEnvironment.getApplication())
+    try {
+      val target = state().apply { transcript.append("Pending") }
+      assertEquals("SESSION_HAS_PENDING_INPUT", assertThrows(FlutterError::class.java) {
+        service.exportState(target)
+      }.code)
+      assertEquals("SESSION_HAS_PENDING_INPUT", assertThrows(FlutterError::class.java) {
+        service.compactState(target, "Summary")
+      }.code)
+      assertEquals("Pending", target.transcript.toString())
+      target.transcript.clear()
+      target.job = kotlinx.coroutines.Job()
+      assertEquals("SESSION_BUSY", assertThrows(FlutterError::class.java) {
+        service.exportState(target)
+      }.code)
+      target.job!!.cancel()
+      target.images.add(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+      assertEquals("SESSION_HAS_PENDING_INPUT", assertThrows(FlutterError::class.java) {
+        service.exportState(target)
+      }.code)
+      target.images.clear()
+      assertEquals("INVALID_SUMMARY", assertThrows(FlutterError::class.java) {
+        service.compactState(target, "  ")
+      }.code)
+    } finally { service.cleanup() }
+  }
+
 }

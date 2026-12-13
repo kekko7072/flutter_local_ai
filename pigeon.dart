@@ -270,6 +270,22 @@ abstract class LocalAiService {
   @async
   void closeSession(int sessionId);
 
+  /// Session-specific maintenance capabilities, including routing limits.
+  @async
+  List<String> sessionFeatures(int sessionId);
+
+  @async
+  void prewarmSession(int sessionId, String? promptPrefix);
+
+  @async
+  String exportSession(int sessionId);
+
+  @async
+  void restoreSession(int sessionId, String snapshot);
+
+  @async
+  void compactSession(int sessionId, String summary);
+
   @async
   void addQueryChunk({required int sessionId, required String text});
 

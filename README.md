@@ -264,6 +264,46 @@ are separate integrations, not capabilities supplied by this dependency bump.
 See the [December 2026 compatibility review](doc/genai-december-2026.md) for
 iOS parity, follow-up features, and native regression-test commands.
 
+### Session prewarming, snapshots, and compaction
+
+Android and iOS/macOS expose these operations on `LocalAiSession`:
+
+```dart
+final model = await LocalAiModel.create();
+final session = await model.openSession(systemInstruction: 'Be concise.');
+final features = await session.features();
+if (features.supportsPrewarming) {
+  await session.prewarm(); // Best effort; call ahead of the next request.
+}
+// After completed turns, with no pending text or images:
+final snapshot = await session.exportSnapshot();
+// Store snapshot privately using your app's storage layer.
+final resumed = await model.openSession(systemInstruction: 'Be concise.');
+await resumed.restoreSnapshot(snapshot);
+await resumed.compact(summary: 'The user is planning a three-day trip to Rome.');
+await model.close(); // Closes both sessions.
+```
+
+Apple supports optional `prewarm(promptPrefix: ...)`; Android supports only
+prefix-free warmup with `onDeviceOnly`. Snapshots and compaction also support
+Android cloud/hybrid sessions and Apple's selected model. Query
+`session.features()` before use; web, Windows, and custom hosts without the
+optional interface report no support.
+
+Snapshots contain conversation data, not model weights or KV caches. They are
+backend-specific and require the same session settings, instructions, tool
+declarations, and routing configuration on restore. Re-register tool callbacks
+when opening the new session. Restore only trusted snapshots; compatibility
+across OS/SDK updates is not guaranteed. Apple snapshots use the native
+transcript; Android snapshots preserve the plugin's text history (consumed
+images are not retained by that history).
+
+`compact(summary: ...)` replaces old history with an app-supplied summary and
+preserves the original instructions, tools, sampling, and routing. It does not
+generate the summary or invoke a cloud model. Export first if discarded history
+must be retained. History operations require an idle session with no pending
+input; restore additionally requires a fresh session.
+
 #### Android cloud / hybrid setup
 
 Android cloud fallback uses Firebase AI Logic; Private Compute Core/AICore is
@@ -512,12 +552,12 @@ an isolated one-shot request. Other backends retain their session on mode change
 With the session API, pass `guardrails: 'permissive'` to `model.openSession()`;
 omit it for the default mode.
 
-### Tool Calls (Apple platforms)
+### Tool Calls
 
 Tool calling lets the on-device model invoke Dart functions you define. Define tools in Dart, register them, and return JSON-serializable data from the handler:
 
 - **iOS 26.0+ / macOS 26.0+**: native — tools are passed to Apple FoundationModels as `Tool` objects with a generation schema, so the model is constrained to produce valid calls.
-- **Android**: Native Dart tool callbacks are not bridged by this package. `registerTools` fails on this backend; gate on `getPlatformInfo().supportsToolCalling`. Current Kotlin SDK capabilities and experimental reference APIs must not be assumed to work through Dart automatically.
+- **Android**: ML Kit Prompt function calling routes on-device model calls to the same Dart handlers. It requires Gemini Nano 4 and a runtime `FUNCTION_CALLING` feature check. Use `onDeviceOnly`; hybrid and cloud sessions reject tools. Tool turns stream their final answer as one chunk.
 
 Register an empty list to disable tool use again.
 
@@ -1045,12 +1085,9 @@ to another backend — the flutter_gemma bridge above being the obvious one.
   needs the model throws a `LocalAiUnavailableException` rather than
   crashing. Ship a bundled-model fallback for those users, or gate the
   feature.
-- **Android tool calls and structured output.** ML Kit's Prompt API has no
-  function-calling surface for Gemini Nano, and its structured output is
-  compiled from annotated Kotlin classes with KSP — there is no runtime
-  schema object for a Dart map to become. A prompt-woven emulation was tried
-  and rejected: Gemini Nano answered in prose instead of performing the call
-  often enough that the capability flag would have lied.
+- **Android structured output.** Dynamic Dart JSON schema generation is not
+  bridged. ML Kit function calling is available for tools on compatible
+  Gemini Nano 4 devices, with runtime capability detection.
 - **Windows tool calls.** Windows AI Foundry exposes no function-calling API.
 - **Web outside Chrome, and Chrome without the Prompt API.** The arm is the
   Prompt API; no other browser ships it, and Chrome exposes `LanguageModel`

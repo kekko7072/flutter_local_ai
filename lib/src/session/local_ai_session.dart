@@ -59,6 +59,61 @@ class LocalAiSession {
     return _host.addImage(sessionId: sessionId, imageBytes: imageBytes);
   }
 
+  /// Runtime maintenance support for this session and its selected provider.
+  Future<LocalAiSessionFeatures> features() {
+    _assertOpen();
+    final host = _host;
+    return host is LocalAiSessionMaintenanceHost
+        ? (host as LocalAiSessionMaintenanceHost).sessionFeatures(sessionId)
+        : Future.value(const LocalAiSessionFeatures());
+  }
+
+  LocalAiSessionMaintenanceHost get _maintenance {
+    _assertOpen();
+    final host = _host;
+    if (host is LocalAiSessionMaintenanceHost) {
+      return host as LocalAiSessionMaintenanceHost;
+    }
+    throw LocalAiUnsupportedException(
+      'sessionMaintenance',
+      'This host does not support session maintenance.',
+    );
+  }
+
+  /// Best-effort model preloading; does not generate or append a turn.
+  /// Apple also supports a [promptPrefix]. Android only supports prefix-free
+  /// warmup for onDeviceOnly sessions. Call ahead of the next generation.
+  Future<void> prewarm({String? promptPrefix}) =>
+      _maintenance.prewarmSession(sessionId, promptPrefix: promptPrefix);
+
+  /// Exports opaque, versioned conversation state. Store it privately: it can
+  /// contain prompts, responses, tool output, and Apple image attachments.
+  /// No files are written by this package and no model/KV cache is exported.
+  /// Requires an idle session with no pending text/images. Snapshots are
+  /// backend-specific and may become incompatible after an OS/SDK update.
+  Future<String> exportSnapshot() => _maintenance.exportSession(sessionId);
+
+  /// Restores into a fresh, empty session opened with the same configuration
+  /// (including tools, instructions, routing, sampling, and guardrails).
+  /// Rebind tool callbacks with openSession before calling this method.
+  /// A mismatched/invalid snapshot fails without changing the session.
+  /// Only restore trusted snapshots created by your app.
+  Future<void> restoreSnapshot(String snapshot) =>
+      _maintenance.restoreSession(sessionId, snapshot);
+
+  /// Replaces prior conversation history with [summary], preserving the
+  /// original instructions, tools, sampling, guardrails, and routing policy.
+  /// The app supplies the summary; this performs no inference or cloud call.
+  /// Requires an idle session with no pending input. Removed history and
+  /// attachments are discarded; exportSnapshot first if they must be saved.
+  Future<void> compact({required String summary}) {
+    final host = _maintenance;
+    if (summary.trim().isEmpty) {
+      throw ArgumentError.value(summary, 'summary', 'Must not be empty.');
+    }
+    return host.compactSession(sessionId, summary);
+  }
+
   /// Generates the full response for the pending turn.
   ///
   /// [overrides] varies sampling for this call only, leaving the session's

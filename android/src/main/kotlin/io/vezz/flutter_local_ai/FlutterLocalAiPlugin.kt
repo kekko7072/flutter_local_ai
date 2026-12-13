@@ -20,7 +20,7 @@ class FlutterLocalAiPlugin : FlutterPlugin {
   override fun onAttachedToEngine(
     @NonNull binding: FlutterPlugin.FlutterPluginBinding
   ) {
-    val service = LocalAiSessionService(binding.applicationContext)
+    val service = LocalAiSessionService(binding.applicationContext, LocalAiToolRunner(binding.binaryMessenger))
     sessionService = service
     LocalAiService.setUp(binding.binaryMessenger, service)
     events = EventChannel(binding.binaryMessenger, "flutter_local_ai_events")

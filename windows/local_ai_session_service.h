@@ -151,6 +151,17 @@ class LocalAiSessionService : public flutter_local_ai_pigeon::LocalAiService {
           flutter_local_ai_pigeon::ErrorOr<std::optional<int64_t>> reply)>
           result) override;
 
+  void SessionFeatures(int64_t session_id,
+      std::function<void(flutter_local_ai_pigeon::ErrorOr<flutter::EncodableList>)> result) override;
+  void PrewarmSession(int64_t session_id, const std::string* prompt_prefix,
+      std::function<void(std::optional<flutter_local_ai_pigeon::FlutterError>)> result) override;
+  void ExportSession(int64_t session_id,
+      std::function<void(flutter_local_ai_pigeon::ErrorOr<std::string>)> result) override;
+  void RestoreSession(int64_t session_id, const std::string& snapshot,
+      std::function<void(std::optional<flutter_local_ai_pigeon::FlutterError>)> result) override;
+  void CompactSession(int64_t session_id, const std::string& summary,
+      std::function<void(std::optional<flutter_local_ai_pigeon::FlutterError>)> result) override;
+
  private:
   // The Windows AI model has no server-side history, so each session replays
   // its own transcript and appends the model's turn back onto it.

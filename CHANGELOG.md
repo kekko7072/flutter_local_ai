@@ -1,13 +1,23 @@
 ## 0.5.1
 
+* Add session prewarming, opaque snapshot export/restore, and explicit
+  summary-based compaction on Android and iOS/macOS. Query `session.features()`
+  for routing-specific support. Apple can prewarm a prompt prefix; Android
+  offers prefix-free warmup only with `onDeviceOnly`.
+* Restore requires a fresh session with matching configuration. Snapshot and
+  compaction operations reject active generation and pending input. Apps own
+  snapshot storage and summary generation; no implicit cloud calls are added.
 * Android: upgrade ML Kit Prompt to `1.0.0` GA. Keep minSdk 26 and the
   existing Kotlin toolchain; Firebase hybrid dependencies are unchanged.
+* Android: bridge experimental ML Kit function calling to Dart tools for
+  `onDeviceOnly` sessions on devices reporting `FUNCTION_CALLING`. Tool turns
+  are bounded to eight model rounds and stream the final answer as one chunk.
 * Android: honor session and per-call `topP` in direct on-device requests
   and Firebase cloud generation. Firebase's on-device hybrid configuration
   still has no `topP` option.
 * Add native request/bitmap lifetime and Dart platform-channel serialization
-  regression tests. Experimental caching, structured output, tool calling,
-  Decisions, Agents, and AppFunctions are not enabled by this upgrade.
+  regression tests. Experimental caching, structured output, Decisions,
+  Agents, and AppFunctions are not enabled by this upgrade.
 * Document iOS parity and follow-up integration options in the
   [December 2026 compatibility review](doc/genai-december-2026.md).
 
