@@ -47,7 +47,7 @@ Text generation (blocking or streamed), structured JSON outputs, tool calling, a
 | Generative UI (genUI) | ✅             | ✅                 | 🚧 Planned         | 🚧 Planned   |
 | Summarization*     | 🚧 Planned        | 🚧 Planned         | 🚧 Planned         | 🚧 Planned   |
 | Image generation   | 🚧 Planned        | ❌                 | 🚧 Planned         | ❌           |
-| Tool calls         | ✅ native         | ❌ no ML Kit API   | ❌ no Windows AI API | ❌         |
+| Tool calls         | ✅ native         | ⚠️ experimental, Gemini Nano 4 + `onDeviceOnly` | ❌ no Windows AI API | ❌         |
 | Exact token counts | ✅ OS 26.4+       | ✅                 | ❌ estimate        | ✅           |
 | Context size       | ✅ SDK 26.4+      | ✅ per device      | ❌ null            | ✅           |
 | Concurrent sessions | ✅               | ✅                 | ✅                 | ✅           |
@@ -557,9 +557,10 @@ omit it for the default mode.
 Tool calling lets the on-device model invoke Dart functions you define. Define tools in Dart, register them, and return JSON-serializable data from the handler:
 
 - **iOS 26.0+ / macOS 26.0+**: native — tools are passed to Apple FoundationModels as `Tool` objects with a generation schema, so the model is constrained to produce valid calls.
-- **Android** (0.6.0+): ML Kit Prompt function calling routes on-device model calls to the same Dart handlers. It requires Gemini Nano 4 and a runtime `FUNCTION_CALLING` feature check. Use `onDeviceOnly`; hybrid and cloud sessions reject tools. Tool turns stream their final answer as one chunk.
+- **Android** (0.6.0+): ML Kit Prompt function calling (experimental) routes on-device model calls to the same Dart handlers. It requires a Gemini Nano 4 device whose AICore reports the `FUNCTION_CALLING` feature, checked at runtime. Use `onDeviceOnly` (the default); hybrid and cloud sessions reject tools with `TOOL_CALLING_UNSUPPORTED`. One answer may take at most eight tool rounds, and tool turns stream their final answer as one chunk. Verified on a Pixel 10 by `example/integration_test/android_tool_calling_test.dart`.
+- **Windows and web**: no tool calling; tools are rejected rather than ignored.
 
-Register an empty list to disable tool use again.
+Support is a runtime property of the device, not of the platform: gate tools on `(await aiEngine.getPlatformInfo()).supportsToolCalling` (or `LocalAi.capabilities()`), not on `Platform.isX`. Register an empty list to disable tool use again.
 
 ```dart
 import 'package:flutter_local_ai/flutter_local_ai.dart';
@@ -794,9 +795,11 @@ A `GenUiModuleSpec` is a stack of typed blocks (`amount`, `progress`,
 is returned, and on small on-device models a truncated response is repaired
 where possible so a partial module still renders.
 
-#### genUI + tool calls: generated UI the model can operate (Apple platforms)
+#### genUI + tool calls: generated UI the model can operate
 
-The two features compose: generate a module with `LocalAiUiGenerator`, then
+Works wherever `supportsToolCalling` is true (Apple platforms, and Android
+devices with Gemini Nano function calling). The two features compose:
+generate a module with `LocalAiUiGenerator`, then
 register the module's mutations as tools — the same on-device model that
 designed the UI can now act on it from natural language ("add 50 to the trip
 fund"), with your `onCall` handlers applying the state changes:
@@ -1012,7 +1015,8 @@ class _LocalAiExampleState extends State<LocalAiExample> {
 - **Error Handling**: Handle error code -101 (AICore not installed) gracefully
 - **Initialization**: `initialize()` is optional on Android but recommended for consistency
 - **Model Access**: Uses Gemini Nano via ML Kit GenAI; model preparation can download system assets.
-- **Structured outputs and tool calls**: ML Kit offers neither a runtime schema API nor function calling for Gemini Nano, so this package cannot bridge them; see [known limitations](#known-limitations-and-fallbacks). Gate these on capabilities.
+- **Structured outputs**: ML Kit offers no runtime schema API for Gemini Nano, so this package cannot bridge it; see [known limitations](#known-limitations-and-fallbacks).
+- **Tool calls**: supported on `onDeviceOnly` sessions when Gemini Nano reports experimental function calling (see [Tool Calls](#tool-calls)). Gate tools and structured output on capabilities.
 
 #### Windows
 

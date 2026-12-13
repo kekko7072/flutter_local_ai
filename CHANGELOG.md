@@ -10,6 +10,10 @@
 * Android: bridge experimental ML Kit function calling to Dart tools for
   `onDeviceOnly` sessions on devices reporting `FUNCTION_CALLING`. Tool turns
   are bounded to eight model rounds and stream the final answer as one chunk.
+  The example app now offers its tool switch wherever the backend reports
+  `supportsToolCalling` instead of only on iOS/macOS, and
+  `example/integration_test/android_tool_calling_test.dart` checks a real
+  tool round on device.
 * Tool calling is no longer listed among the ML Kit features left disabled:
   experimental caching, structured output, Decisions, Agents, and
   AppFunctions remain not enabled.

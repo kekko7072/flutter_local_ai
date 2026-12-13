@@ -80,10 +80,9 @@ and [multimodal prompting](https://developer.apple.com/documentation/foundationm
 Android's current SDK exposes thinking, caching and typed structured output in
 addition to the features used here. The structured-output guide requires Kotlin
 types and KSP; this package has not implemented a runtime Dart-schema bridge.
-The current Prompt API documents tool declarations, but this package keeps
-`supportsToolCalling: false` until it can provide the same reliable typed
-declaration, Dart callback, result-reinjection, cancellation, and multi-step
-semantics as its Apple implementation. Feature-specific ML Kit APIs and
+Tool declarations are bridged (see above): `supportsToolCalling` is true only
+when the device reports ML Kit's experimental `FUNCTION_CALLING` feature.
+Feature-specific ML Kit APIs and
 Android AppFunctions are separate integrations, not substitutes for this LLM
 backend. See the [Android solution guide](https://developer.android.com/ai/overview#ai-solution-guide),
 [Prompt API setup](https://developers.google.com/ml-kit/genai/prompt/android/get-started),
