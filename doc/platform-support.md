@@ -32,7 +32,7 @@ version alone.
 
 | Capability | Apple | Android | Windows | Web |
 |---|---|---|---|---|
-| Text / conversation | OS 26+ native sessions | beta4, host replays the transcript | App SDK 2.0+ (build resolves it), host replays the transcript | Chrome Prompt API, browser session owns the history |
+| Text / conversation | OS 26+ native sessions | 1.0.0 GA, host replays the transcript | App SDK 2.0+ (build resolves it), host replays the transcript | Chrome Prompt API, browser session owns the history |
 | Streaming | Incremental deltas | Incremental on-device; hybrid currently emits the completed response as one chunk | One final chunk, asynchronously delivered | Incremental deltas |
 | Cancellation | Full, stream, structured tasks | Full and stream jobs | Async model creation/generation | `AbortController` on every request |
 | Image input | OS 27 + SDK/compiler gate; unverified branch | Multiple image parts | Not exposed | Not exposed |
@@ -145,8 +145,9 @@ which is why `LocalAi.availabilityReason()` exists instead of a version check.
   subprojects itself, so the plugin no longer does, and apps on AGP 9 with
   built-in Kotlin build. The repository itself develops on a newer SDK (see
   [FVM_SETUP.md](../FVM_SETUP.md)).
-- Android: minSdk 26; Kotlin **2.3.21** and its `compilerOptions` DSL (the
-  beta4 artifact has Kotlin 2.3 metadata). The example shows these settings.
+- Android: minSdk 26; Kotlin **2.3.21** and its `compilerOptions` DSL.
+  Prompt 1.0.0 requires Kotlin 2.0+; the existing toolchain is retained.
+  The example shows these settings.
   Let the Prompt API resolve its matching common and coroutine dependencies
   rather than pinning older versions.
 - Apple: plugin deployment floor remains iOS 13 / macOS 12; the application's

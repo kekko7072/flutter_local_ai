@@ -2,6 +2,12 @@
 
 Use minSdk 26, Kotlin 2.3.21, JVM 11, and the current compiler options DSL.
 AICore/Private Compute Core runs Gemini Nano locally; it is not a cloud service.
+The plugin pins ML Kit Prompt 1.0.0 GA. Prompt itself requires Kotlin 2.0+;
+retain the repository toolchain for the Firebase hybrid integration. Direct
+Prompt requests honor session/per-call topP; Firebase's on-device configuration
+does not expose it. The current bridge does not use experimental ML Kit APIs.
+Adding caching, structured output, or function calling requires a scoped
+`@OptIn(ExperimentalGenAiApi::class)` and corresponding capability checks.
 
 Cloud and hybrid policies use Firebase AI Logic. The host app must register
 with Firebase, include `google-services.json`, enable AI Logic, initialize
