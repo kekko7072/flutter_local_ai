@@ -187,7 +187,7 @@ or add it to `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  flutter_local_ai: ^0.5.0
+  flutter_local_ai: ^0.6.0
 ```
 
 ### Upgrading to 0.5.0
@@ -264,7 +264,7 @@ are separate integrations, not capabilities supplied by this dependency bump.
 See the [December 2026 compatibility review](doc/genai-december-2026.md) for
 iOS parity, follow-up features, and native regression-test commands.
 
-### Session prewarming, snapshots, and compaction
+### Session prewarming, snapshots, and compaction (0.6.0)
 
 Android and iOS/macOS expose these operations on `LocalAiSession`:
 
@@ -557,7 +557,7 @@ omit it for the default mode.
 Tool calling lets the on-device model invoke Dart functions you define. Define tools in Dart, register them, and return JSON-serializable data from the handler:
 
 - **iOS 26.0+ / macOS 26.0+**: native — tools are passed to Apple FoundationModels as `Tool` objects with a generation schema, so the model is constrained to produce valid calls.
-- **Android**: ML Kit Prompt function calling routes on-device model calls to the same Dart handlers. It requires Gemini Nano 4 and a runtime `FUNCTION_CALLING` feature check. Use `onDeviceOnly`; hybrid and cloud sessions reject tools. Tool turns stream their final answer as one chunk.
+- **Android** (0.6.0+): ML Kit Prompt function calling routes on-device model calls to the same Dart handlers. It requires Gemini Nano 4 and a runtime `FUNCTION_CALLING` feature check. Use `onDeviceOnly`; hybrid and cloud sessions reject tools. Tool turns stream their final answer as one chunk.
 
 Register an empty list to disable tool use again.
 

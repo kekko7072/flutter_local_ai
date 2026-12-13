@@ -1,6 +1,6 @@
 PODS:
   - Flutter (1.0.0)
-  - flutter_local_ai (0.5.1):
+  - flutter_local_ai (0.6.0):
     - Flutter
     - FlutterMacOS
   - integration_test (0.0.1):

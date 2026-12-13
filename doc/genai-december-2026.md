@@ -2,12 +2,17 @@
 
 Version 0.5.1 upgrades Android to ML Kit Prompt 1.0.0 and applies `topP` to
 direct on-device requests and Firebase cloud requests. Firebase's on-device
-hybrid configuration still has no `topP` option. The additive Dart session-maintenance API is backed by regenerated Pigeon
-bindings; existing custom hosts remain compatible via an optional interface. Kotlin 2.3.21 and minSdk 26 remain the project settings.
+hybrid configuration still has no `topP` option. Kotlin 2.3.21 and minSdk 26
+remain the project settings.
+
+Version 0.6.0 adds session prewarming, snapshot export/restore, explicit
+compaction, and Android function calling. The additive Dart session-maintenance
+API is backed by regenerated Pigeon bindings; existing custom hosts remain
+compatible via an optional interface.
 
 The [December 8 ML Kit release](https://developers.google.com/ml-kit/release-notes)
 makes Prompt GA while keeping caching, structured output, and function calling
-experimental. Android now opts into `ExperimentalGenAiApi` for its on-device
+experimental. Since 0.6.0, Android opts into `ExperimentalGenAiApi` for its on-device
 tool bridge and checks `Feature.FUNCTION_CALLING` at runtime.
 
 | Feature | Android | iOS compatibility / follow-up |
@@ -25,7 +30,7 @@ Apple references: [generation options](https://developer.apple.com/documentation
 and [tool calling](https://developer.apple.com/documentation/foundationmodels/expanding-generation-with-tool-calling).
 The [Decision API guide](https://developers.google.com/ml-kit/genai/decision/android)
 documents its typed questions, probabilities, and runtime availability checks.
-Apple now implements prewarming, snapshots, and explicit summary-based compaction
+Since 0.6.0, Apple implements prewarming, snapshots, and explicit summary-based compaction
 on iOS/macOS 26+. Deployment floors remain unchanged and older OS versions
 continue to fail availability checks safely. No automatic summarization,
 Agent SDK, App Intents, or calibrated Decision API is introduced.
@@ -47,6 +52,19 @@ adding them to the shared Flutter session would require a distinct use case
 and capability contract. Android Decisions' calibrated probabilities also
 have no Apple Foundation Models equivalent.
 
+As of December 2026, Apple's
+[Foundation Models updates](https://developer.apple.com/documentation/Updates/FoundationModels)
+still list June 2026 (iOS/macOS 27) as the newest API release. The December
+addition is a guide on detecting the available models, with no new symbols or
+model revision to migrate to. The plugin already follows that guidance:
+`LocalAi.availability()` maps `SystemLanguageModel.availability` reasons, and
+`LocalAi.capabilities()` reports PCC, vision, tools, and token counting at
+runtime. The macOS `fm` command and the Python SDK are developer tools outside
+an app's process and are out of scope. `ToolCallingMode`, `DynamicProfile`,
+and `SessionProperty` are candidates for a later release. They need iOS 27 SDK
+symbols that the `macos-26` CI runner does not compile, so they must wait until
+the Apple build job moves to an SDK 27 toolchain.
+
 ## Regression checks
 
 Run `flutter test` and `flutter analyze`. From `example/android`, run
@@ -61,7 +79,6 @@ runs on ART because the optimized vendor `ImagePart` URI constructor fails
 desktop JVM bytecode verification. It requires no model download or inference.
 Generation and Firebase hybrid runtime compatibility still require a supported
 physical device; compilation alone cannot establish those behaviors.
-
 
 Session maintenance additionally has Dart channel/lifecycle tests and native
 Android snapshot validation tests. Run the cross-platform device test from
