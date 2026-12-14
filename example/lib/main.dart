@@ -110,6 +110,11 @@ class _MyHomePageState extends State<MyHomePage> {
   bool _isInitialized = false;
   bool _isInitializing = false;
   bool _toolsEnabled = false;
+
+  /// Whether this device's backend offers native tool calling. A runtime
+  /// capability, not a platform check: Apple FoundationModels has it, and on
+  /// Android it depends on Gemini Nano reporting function calling.
+  bool _supportsTools = false;
   ModelFeatureStatus _modelStatus = ModelFeatureStatus.unknown;
   bool _isDownloading = false;
   int? _downloadedBytes;
@@ -178,7 +183,12 @@ class _MyHomePageState extends State<MyHomePage> {
       // Detect the backend so the genUI tab can label it (best-effort).
       try {
         final info = await _aiEngine.getPlatformInfo();
-        if (mounted) setState(() => _backend = info.backend);
+        if (mounted) {
+          setState(() {
+            _backend = info.backend;
+            _supportsTools = info.supportsToolCalling;
+          });
+        }
       } catch (_) {
         /* keep unsupported */
       }
@@ -306,9 +316,9 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Future<void> _configureTools(bool enable) async {
-    // Tool calling is Apple-only: ML Kit GenAI's Prompt API has no function
-    // calling, so the Android backend rejects registerTools.
-    if (!_isIOS && !_isMacOS) return;
+    // The switch is only shown when the backend reports tool calling; hosts
+    // without it reject registerTools rather than ignoring the tools.
+    if (!_supportsTools) return;
     try {
       final tools = enable ? _buildSampleTools() : <LocalAiTool>[];
       await _aiEngine.registerTools(tools);
@@ -1268,7 +1278,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Widget _buildTextTab(BuildContext context) {
-    final supportsTools = _isIOS || _isMacOS;
+    final supportsTools = _supportsTools;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),

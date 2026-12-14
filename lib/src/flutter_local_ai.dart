@@ -326,9 +326,10 @@ class FlutterLocalAi {
   /// Registers Dart tools the model may call during generation.
   ///
   /// Native function calling, not prompt emulation — supported where
-  /// `getPlatformInfo().supportsToolCalling` is true (Apple FoundationModels)
-  /// and rejected elsewhere rather than silently ignored. Pass an empty list
-  /// to stop offering tools.
+  /// `getPlatformInfo().supportsToolCalling` is true (Apple FoundationModels,
+  /// and Android devices whose Gemini Nano reports function calling) and
+  /// rejected elsewhere rather than silently ignored. Pass an empty list to
+  /// stop offering tools.
   ///
   /// Tools bind when a session is created, because Apple's FoundationModels
   /// cannot add them to a live one, so this restarts the shared conversation.

@@ -599,4 +599,29 @@ void LocalAiSessionService::TokenLimit(
   result(std::optional<int64_t>());
 }
 
+void LocalAiSessionService::SessionFeatures(int64_t session_id,
+    std::function<void(ErrorOr<flutter::EncodableList>)> result) {
+  result(flutter::EncodableList{});
+}
+
+void LocalAiSessionService::PrewarmSession(int64_t session_id, const std::string* prompt_prefix,
+    std::function<void(std::optional<FlutterError>)> result) {
+  result(FlutterError("SESSION_FEATURE_UNSUPPORTED", "Windows session prewarming is not implemented."));
+}
+
+void LocalAiSessionService::ExportSession(int64_t session_id,
+    std::function<void(ErrorOr<std::string>)> result) {
+  result(FlutterError("SESSION_FEATURE_UNSUPPORTED", "Windows session snapshots are not implemented."));
+}
+
+void LocalAiSessionService::RestoreSession(int64_t session_id, const std::string& snapshot,
+    std::function<void(std::optional<FlutterError>)> result) {
+  result(FlutterError("SESSION_FEATURE_UNSUPPORTED", "Windows session snapshots are not implemented."));
+}
+
+void LocalAiSessionService::CompactSession(int64_t session_id, const std::string& summary,
+    std::function<void(std::optional<FlutterError>)> result) {
+  result(FlutterError("SESSION_FEATURE_UNSUPPORTED", "Windows session compaction is not implemented."));
+}
+
 }  // namespace flutter_local_ai

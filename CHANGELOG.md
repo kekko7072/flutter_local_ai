@@ -1,3 +1,32 @@
+## 0.6.0
+
+* Add session prewarming, opaque snapshot export/restore, and explicit
+  summary-based compaction on Android and iOS/macOS. Query `session.features()`
+  for routing-specific support. Apple can prewarm a prompt prefix; Android
+  offers prefix-free warmup only with `onDeviceOnly`.
+* Restore requires a fresh session with matching configuration. Snapshot and
+  compaction operations reject active generation and pending input. Apps own
+  snapshot storage and summary generation; no implicit cloud calls are added.
+* Android: bridge experimental ML Kit function calling to Dart tools for
+  `onDeviceOnly` sessions on devices reporting `FUNCTION_CALLING`. Tool turns
+  are bounded to eight model rounds and stream the final answer as one chunk.
+  The example app now offers its tool switch wherever the backend reports
+  `supportsToolCalling` instead of only on iOS/macOS, and
+  `example/integration_test/android_tool_calling_test.dart` checks a real
+  tool round on device.
+* Docs: the README capability table, Tool Calls, genUI + tool calls and
+  Android notes, `doc/platform-support.md` and the bundled skill now describe
+  Android tool calling and tell apps to gate tools on `supportsToolCalling`
+  rather than on the platform.
+* Tool calling is no longer listed among the ML Kit features left disabled:
+  experimental caching, structured output, Decisions, Agents, and
+  AppFunctions remain not enabled.
+* New optional `LocalAiSessionMaintenanceHost` interface (with
+  `LocalAiSessionFeatures`); `LocalAiHost` is unchanged, so existing custom
+  hosts keep compiling and report no maintenance support. Regenerated Pigeon
+  bindings for Dart, Kotlin, Swift and C++; Windows reports these operations
+  as unsupported.
+
 ## 0.5.1
 
 * Android: upgrade ML Kit Prompt to `1.0.0` GA. Keep minSdk 26 and the

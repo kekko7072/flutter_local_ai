@@ -843,6 +843,165 @@ void LocalAiService::SetUp(
     }
   }
   {
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.sessionFeatures" + prepended_suffix, &GetCodec());
+    if (api != nullptr) {
+      channel.SetMessageHandler([api](const EncodableValue& message, const flutter::MessageReply<EncodableValue>& reply) {
+        try {
+          const auto& args = std::get<EncodableList>(message);
+          const auto& encodable_session_id_arg = args.at(0);
+          if (encodable_session_id_arg.IsNull()) {
+            reply(WrapError("session_id_arg unexpectedly null."));
+            return;
+          }
+          const int64_t session_id_arg = encodable_session_id_arg.LongValue();
+          api->SessionFeatures(session_id_arg, [reply](ErrorOr<EncodableList>&& output) {
+            if (output.has_error()) {
+              reply(WrapError(output.error()));
+              return;
+            }
+            EncodableList wrapped;
+            wrapped.push_back(EncodableValue(std::move(output).TakeValue()));
+            reply(EncodableValue(std::move(wrapped)));
+          });
+        } catch (const std::exception& exception) {
+          reply(WrapError(exception.what()));
+        }
+      });
+    } else {
+      channel.SetMessageHandler(nullptr);
+    }
+  }
+  {
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.prewarmSession" + prepended_suffix, &GetCodec());
+    if (api != nullptr) {
+      channel.SetMessageHandler([api](const EncodableValue& message, const flutter::MessageReply<EncodableValue>& reply) {
+        try {
+          const auto& args = std::get<EncodableList>(message);
+          const auto& encodable_session_id_arg = args.at(0);
+          if (encodable_session_id_arg.IsNull()) {
+            reply(WrapError("session_id_arg unexpectedly null."));
+            return;
+          }
+          const int64_t session_id_arg = encodable_session_id_arg.LongValue();
+          const auto& encodable_prompt_prefix_arg = args.at(1);
+          const auto* prompt_prefix_arg = std::get_if<std::string>(&encodable_prompt_prefix_arg);
+          api->PrewarmSession(session_id_arg, prompt_prefix_arg, [reply](std::optional<FlutterError>&& output) {
+            if (output.has_value()) {
+              reply(WrapError(output.value()));
+              return;
+            }
+            EncodableList wrapped;
+            wrapped.push_back(EncodableValue());
+            reply(EncodableValue(std::move(wrapped)));
+          });
+        } catch (const std::exception& exception) {
+          reply(WrapError(exception.what()));
+        }
+      });
+    } else {
+      channel.SetMessageHandler(nullptr);
+    }
+  }
+  {
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.exportSession" + prepended_suffix, &GetCodec());
+    if (api != nullptr) {
+      channel.SetMessageHandler([api](const EncodableValue& message, const flutter::MessageReply<EncodableValue>& reply) {
+        try {
+          const auto& args = std::get<EncodableList>(message);
+          const auto& encodable_session_id_arg = args.at(0);
+          if (encodable_session_id_arg.IsNull()) {
+            reply(WrapError("session_id_arg unexpectedly null."));
+            return;
+          }
+          const int64_t session_id_arg = encodable_session_id_arg.LongValue();
+          api->ExportSession(session_id_arg, [reply](ErrorOr<std::string>&& output) {
+            if (output.has_error()) {
+              reply(WrapError(output.error()));
+              return;
+            }
+            EncodableList wrapped;
+            wrapped.push_back(EncodableValue(std::move(output).TakeValue()));
+            reply(EncodableValue(std::move(wrapped)));
+          });
+        } catch (const std::exception& exception) {
+          reply(WrapError(exception.what()));
+        }
+      });
+    } else {
+      channel.SetMessageHandler(nullptr);
+    }
+  }
+  {
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.restoreSession" + prepended_suffix, &GetCodec());
+    if (api != nullptr) {
+      channel.SetMessageHandler([api](const EncodableValue& message, const flutter::MessageReply<EncodableValue>& reply) {
+        try {
+          const auto& args = std::get<EncodableList>(message);
+          const auto& encodable_session_id_arg = args.at(0);
+          if (encodable_session_id_arg.IsNull()) {
+            reply(WrapError("session_id_arg unexpectedly null."));
+            return;
+          }
+          const int64_t session_id_arg = encodable_session_id_arg.LongValue();
+          const auto& encodable_snapshot_arg = args.at(1);
+          if (encodable_snapshot_arg.IsNull()) {
+            reply(WrapError("snapshot_arg unexpectedly null."));
+            return;
+          }
+          const auto& snapshot_arg = std::get<std::string>(encodable_snapshot_arg);
+          api->RestoreSession(session_id_arg, snapshot_arg, [reply](std::optional<FlutterError>&& output) {
+            if (output.has_value()) {
+              reply(WrapError(output.value()));
+              return;
+            }
+            EncodableList wrapped;
+            wrapped.push_back(EncodableValue());
+            reply(EncodableValue(std::move(wrapped)));
+          });
+        } catch (const std::exception& exception) {
+          reply(WrapError(exception.what()));
+        }
+      });
+    } else {
+      channel.SetMessageHandler(nullptr);
+    }
+  }
+  {
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.compactSession" + prepended_suffix, &GetCodec());
+    if (api != nullptr) {
+      channel.SetMessageHandler([api](const EncodableValue& message, const flutter::MessageReply<EncodableValue>& reply) {
+        try {
+          const auto& args = std::get<EncodableList>(message);
+          const auto& encodable_session_id_arg = args.at(0);
+          if (encodable_session_id_arg.IsNull()) {
+            reply(WrapError("session_id_arg unexpectedly null."));
+            return;
+          }
+          const int64_t session_id_arg = encodable_session_id_arg.LongValue();
+          const auto& encodable_summary_arg = args.at(1);
+          if (encodable_summary_arg.IsNull()) {
+            reply(WrapError("summary_arg unexpectedly null."));
+            return;
+          }
+          const auto& summary_arg = std::get<std::string>(encodable_summary_arg);
+          api->CompactSession(session_id_arg, summary_arg, [reply](std::optional<FlutterError>&& output) {
+            if (output.has_value()) {
+              reply(WrapError(output.value()));
+              return;
+            }
+            EncodableList wrapped;
+            wrapped.push_back(EncodableValue());
+            reply(EncodableValue(std::move(wrapped)));
+          });
+        } catch (const std::exception& exception) {
+          reply(WrapError(exception.what()));
+        }
+      });
+    } else {
+      channel.SetMessageHandler(nullptr);
+    }
+  }
+  {
     BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.addQueryChunk" + prepended_suffix, &GetCodec());
     if (api != nullptr) {
       channel.SetMessageHandler([api](const EncodableValue& message, const flutter::MessageReply<EncodableValue>& reply) {

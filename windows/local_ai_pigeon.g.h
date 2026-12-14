@@ -421,6 +421,25 @@ class LocalAiService {
   virtual void CloseSession(
     int64_t session_id,
     std::function<void(std::optional<FlutterError> reply)> result) = 0;
+  // Session-specific maintenance capabilities, including routing limits.
+  virtual void SessionFeatures(
+    int64_t session_id,
+    std::function<void(ErrorOr<flutter::EncodableList> reply)> result) = 0;
+  virtual void PrewarmSession(
+    int64_t session_id,
+    const std::string* prompt_prefix,
+    std::function<void(std::optional<FlutterError> reply)> result) = 0;
+  virtual void ExportSession(
+    int64_t session_id,
+    std::function<void(ErrorOr<std::string> reply)> result) = 0;
+  virtual void RestoreSession(
+    int64_t session_id,
+    const std::string& snapshot,
+    std::function<void(std::optional<FlutterError> reply)> result) = 0;
+  virtual void CompactSession(
+    int64_t session_id,
+    const std::string& summary,
+    std::function<void(std::optional<FlutterError> reply)> result) = 0;
   virtual void AddQueryChunk(
     int64_t session_id,
     const std::string& text,

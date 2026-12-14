@@ -35,8 +35,11 @@ version alone.
 | Text / conversation | OS 26+ native sessions | 1.0.0 GA, host replays the transcript | App SDK 2.0+ (build resolves it), host replays the transcript | Chrome Prompt API, browser session owns the history |
 | Streaming | Incremental deltas | Incremental on-device; hybrid currently emits the completed response as one chunk | One final chunk, asynchronously delivered | Incremental deltas |
 | Cancellation | Full, stream, structured tasks | Full and stream jobs | Async model creation/generation | `AbortController` on every request |
+| Prewarming | OS 26+, optional prompt prefix | Prefix-free warmup with `onDeviceOnly` | Not exposed | Not exposed |
+| Session snapshots | Native transcript; matching configuration required | Plugin text transcript; matching configuration required | Not exposed | Not exposed |
+| Explicit compaction | Rebuild history with app-supplied summary | Replace text history with app-supplied summary | Not exposed | Not exposed |
 | Image input | OS 27 + SDK/compiler gate; unverified branch | Multiple image parts | Not exposed | Not exposed |
-| Native Dart tools | Supported | Not bridged | Not exposed | Not exposed |
+| Native Dart tools | Supported | Experimental ML Kit function calling on compatible Gemini Nano 4 devices, `onDeviceOnly` sessions | Not exposed | Not exposed |
 | Dynamic Dart JSON schema | Supported subset | No runtime API to bridge | `GenerateStructuredJsonResponseAsync`, unverified on device | `responseConstraint` |
 | Exact text token count | OS / SDK 26.4+ | SDK tokenizer | Estimate | `measureContextUsage`, `measureInputUsage` on older builds; needs an open session |
 | Context size (`tokenLimit`) | `SystemLanguageModel.contextSize` (4096 on OS 26, the size OS 27 reports from 27); SDK 26.4+, null on older SDKs or OS | `getTokenLimit`, per device | Null; Windows AI reports no context size | Session `contextWindow`, `inputQuota` on older builds; null when unlimited |
@@ -51,7 +54,13 @@ error types (their case names reach Dart as
 LanguageModel implementations, and Private Cloud Compute. This package
 exposes model selection and PCC while the remaining APIs are not all exposed. The
 OS-provided on-device model updates automatically; model behavior still needs
-prompt regression testing. Private Cloud Compute is available only on
+prompt regression testing.
+
+The Android tool bridge uses the same Dart callbacks as Apple. It checks ML Kit's
+`FUNCTION_CALLING` feature at runtime, bounds each turn to eight tool rounds,
+and rejects tools on hybrid/cloud sessions. Streaming tool turns deliver their
+completed answer as one chunk because tool calls are only available once a
+model step finishes. Private Cloud Compute is available only on
 iOS/macOS 27+, requires Apple's managed entitlement and a network connection,
 has a daily per-user quota, and reports a 32K context window through the SDK.
 PCC exposes no public `tokenCount(for:)` API, so `sizeInTokens` uses the
@@ -71,10 +80,9 @@ and [multimodal prompting](https://developer.apple.com/documentation/foundationm
 Android's current SDK exposes thinking, caching and typed structured output in
 addition to the features used here. The structured-output guide requires Kotlin
 types and KSP; this package has not implemented a runtime Dart-schema bridge.
-The current Prompt API documents tool declarations, but this package keeps
-`supportsToolCalling: false` until it can provide the same reliable typed
-declaration, Dart callback, result-reinjection, cancellation, and multi-step
-semantics as its Apple implementation. Feature-specific ML Kit APIs and
+Tool declarations are bridged (see above): `supportsToolCalling` is true only
+when the device reports ML Kit's experimental `FUNCTION_CALLING` feature.
+Feature-specific ML Kit APIs and
 Android AppFunctions are separate integrations, not substitutes for this LLM
 backend. See the [Android solution guide](https://developer.android.com/ai/overview#ai-solution-guide),
 [Prompt API setup](https://developers.google.com/ml-kit/genai/prompt/android/get-started),
@@ -94,7 +102,8 @@ attestation for releases. Hybrid requests are single-turn at the vendor API;
 the plugin replays its transcript for a unified session experience. Firebase
 warns that long multi-turn history is less precise on Nano, token counting is
 not comparable across providers, and tools do not automatically fall back.
-For that reason Android tool calling stays disabled in 0.5.0.
+Android tool calling is restricted to `onDeviceOnly` sessions with the runtime
+ML Kit function-calling feature; hybrid routing does not carry Dart tools.
 
 Windows is gated by Microsoft at runtime far more than at build time. Phi
 Silica needs a Copilot+ PC (NPU) or, with Developer Mode and the vendor's

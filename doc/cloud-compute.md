@@ -103,8 +103,8 @@ Firebase Android has no default cloud model. Missing model configuration uses
 `FIREBASE_AI_NOT_CONFIGURED`. Firebase decides per request using the policy,
 Nano/model availability, request capabilities, network state, and provider
 errors. Hybrid token counts are estimates because local and cloud tokenizers
-differ. Android tools remain disabled until callback and result-reinjection
-semantics can match Apple. Hybrid streaming currently emits the completed
+differ. Android tools require an on-device-only session with ML Kit's
+function-calling feature; hybrid routing does not carry tools. Hybrid streaming currently emits the completed
 answer as one chunk while this experimental SDK stabilizes.
 
 ## Privacy and product behavior

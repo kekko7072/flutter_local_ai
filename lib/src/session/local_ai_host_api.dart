@@ -428,6 +428,30 @@ class LocalAiDownloadProgressEvent extends LocalAiHostEvent {
       : null;
 }
 
+/// Maintenance capabilities of an open session, accounting for its provider.
+class LocalAiSessionFeatures {
+  const LocalAiSessionFeatures({
+    this.supportsPrewarming = false,
+    this.supportsPromptPrefixPrewarming = false,
+    this.supportsSnapshots = false,
+    this.supportsCompaction = false,
+  });
+
+  final bool supportsPrewarming;
+  final bool supportsPromptPrefixPrewarming;
+  final bool supportsSnapshots;
+  final bool supportsCompaction;
+}
+
+/// Optional interface; existing custom and web hosts remain source compatible.
+abstract interface class LocalAiSessionMaintenanceHost {
+  Future<LocalAiSessionFeatures> sessionFeatures(int sessionId);
+  Future<void> prewarmSession(int sessionId, {String? promptPrefix});
+  Future<String> exportSession(int sessionId);
+  Future<void> restoreSession(int sessionId, String snapshot);
+  Future<void> compactSession(int sessionId, String summary);
+}
+
 /// The operations a platform host must provide. Implemented twice — over
 /// pigeon on Android/iOS/macOS/Windows, and over Chrome's Prompt API on web —
 /// so everything above this line is written once.

@@ -181,6 +181,37 @@ jobs:
           path: coverage/lcov.info
           if-no-files-found: ignore
 
+  android:
+    name: Android native regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_PINNED }}
+          cache: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - run: flutter pub get
+        working-directory: example
+      - name: Configure SDK paths
+        run: |
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > example/android/local.properties
+      - name: Test plugin and compile device tests
+        run: gradle -p example/android :flutter_local_ai:testDebugUnitTest :flutter_local_ai:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-results
+          path: example/build/flutter_local_ai/reports/tests/
+          if-no-files-found: ignore
+
   # The Windows arm is C++ that nothing above compiles: analyze and test never
   # touch it, so without this job a projection or coroutine change reaches
   # every consumer's `flutter build windows` untested. Two legs, because the

@@ -47,7 +47,7 @@ Text generation (blocking or streamed), structured JSON outputs, tool calling, a
 | Generative UI (genUI) | ✅             | ✅                 | 🚧 Planned         | 🚧 Planned   |
 | Summarization*     | 🚧 Planned        | 🚧 Planned         | 🚧 Planned         | 🚧 Planned   |
 | Image generation   | 🚧 Planned        | ❌                 | 🚧 Planned         | ❌           |
-| Tool calls         | ✅ native         | ❌ no ML Kit API   | ❌ no Windows AI API | ❌         |
+| Tool calls         | ✅ native         | ⚠️ experimental, Gemini Nano 4 + `onDeviceOnly` | ❌ no Windows AI API | ❌         |
 | Exact token counts | ✅ OS 26.4+       | ✅                 | ❌ estimate        | ✅           |
 | Context size       | ✅ SDK 26.4+      | ✅ per device      | ❌ null            | ✅           |
 | Concurrent sessions | ✅               | ✅                 | ✅                 | ✅           |
@@ -187,7 +187,7 @@ or add it to `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  flutter_local_ai: ^0.5.0
+  flutter_local_ai: ^0.6.0
 ```
 
 ### Upgrading to 0.5.0
@@ -263,6 +263,46 @@ bridge uses none of them. The Decision and Agent alpha APIs and AppFunctions
 are separate integrations, not capabilities supplied by this dependency bump.
 See the [December 2026 compatibility review](doc/genai-december-2026.md) for
 iOS parity, follow-up features, and native regression-test commands.
+
+### Session prewarming, snapshots, and compaction (0.6.0)
+
+Android and iOS/macOS expose these operations on `LocalAiSession`:
+
+```dart
+final model = await LocalAiModel.create();
+final session = await model.openSession(systemInstruction: 'Be concise.');
+final features = await session.features();
+if (features.supportsPrewarming) {
+  await session.prewarm(); // Best effort; call ahead of the next request.
+}
+// After completed turns, with no pending text or images:
+final snapshot = await session.exportSnapshot();
+// Store snapshot privately using your app's storage layer.
+final resumed = await model.openSession(systemInstruction: 'Be concise.');
+await resumed.restoreSnapshot(snapshot);
+await resumed.compact(summary: 'The user is planning a three-day trip to Rome.');
+await model.close(); // Closes both sessions.
+```
+
+Apple supports optional `prewarm(promptPrefix: ...)`; Android supports only
+prefix-free warmup with `onDeviceOnly`. Snapshots and compaction also support
+Android cloud/hybrid sessions and Apple's selected model. Query
+`session.features()` before use; web, Windows, and custom hosts without the
+optional interface report no support.
+
+Snapshots contain conversation data, not model weights or KV caches. They are
+backend-specific and require the same session settings, instructions, tool
+declarations, and routing configuration on restore. Re-register tool callbacks
+when opening the new session. Restore only trusted snapshots; compatibility
+across OS/SDK updates is not guaranteed. Apple snapshots use the native
+transcript; Android snapshots preserve the plugin's text history (consumed
+images are not retained by that history).
+
+`compact(summary: ...)` replaces old history with an app-supplied summary and
+preserves the original instructions, tools, sampling, and routing. It does not
+generate the summary or invoke a cloud model. Export first if discarded history
+must be retained. History operations require an idle session with no pending
+input; restore additionally requires a fresh session.
 
 #### Android cloud / hybrid setup
 
@@ -512,14 +552,15 @@ an isolated one-shot request. Other backends retain their session on mode change
 With the session API, pass `guardrails: 'permissive'` to `model.openSession()`;
 omit it for the default mode.
 
-### Tool Calls (Apple platforms)
+### Tool Calls
 
 Tool calling lets the on-device model invoke Dart functions you define. Define tools in Dart, register them, and return JSON-serializable data from the handler:
 
 - **iOS 26.0+ / macOS 26.0+**: native — tools are passed to Apple FoundationModels as `Tool` objects with a generation schema, so the model is constrained to produce valid calls.
-- **Android**: Native Dart tool callbacks are not bridged by this package. `registerTools` fails on this backend; gate on `getPlatformInfo().supportsToolCalling`. Current Kotlin SDK capabilities and experimental reference APIs must not be assumed to work through Dart automatically.
+- **Android** (0.6.0+): ML Kit Prompt function calling (experimental) routes on-device model calls to the same Dart handlers. It requires a Gemini Nano 4 device whose AICore reports the `FUNCTION_CALLING` feature, checked at runtime. Use `onDeviceOnly` (the default); hybrid and cloud sessions reject tools with `TOOL_CALLING_UNSUPPORTED`. One answer may take at most eight tool rounds, and tool turns stream their final answer as one chunk. Verified on a Pixel 10 by `example/integration_test/android_tool_calling_test.dart`.
+- **Windows and web**: no tool calling; tools are rejected rather than ignored.
 
-Register an empty list to disable tool use again.
+Support is a runtime property of the device, not of the platform: gate tools on `(await aiEngine.getPlatformInfo()).supportsToolCalling` (or `LocalAi.capabilities()`), not on `Platform.isX`. Register an empty list to disable tool use again.
 
 ```dart
 import 'package:flutter_local_ai/flutter_local_ai.dart';
@@ -754,9 +795,11 @@ A `GenUiModuleSpec` is a stack of typed blocks (`amount`, `progress`,
 is returned, and on small on-device models a truncated response is repaired
 where possible so a partial module still renders.
 
-#### genUI + tool calls: generated UI the model can operate (Apple platforms)
+#### genUI + tool calls: generated UI the model can operate
 
-The two features compose: generate a module with `LocalAiUiGenerator`, then
+Works wherever `supportsToolCalling` is true (Apple platforms, and Android
+devices with Gemini Nano function calling). The two features compose:
+generate a module with `LocalAiUiGenerator`, then
 register the module's mutations as tools — the same on-device model that
 designed the UI can now act on it from natural language ("add 50 to the trip
 fund"), with your `onCall` handlers applying the state changes:
@@ -972,7 +1015,8 @@ class _LocalAiExampleState extends State<LocalAiExample> {
 - **Error Handling**: Handle error code -101 (AICore not installed) gracefully
 - **Initialization**: `initialize()` is optional on Android but recommended for consistency
 - **Model Access**: Uses Gemini Nano via ML Kit GenAI; model preparation can download system assets.
-- **Structured outputs and tool calls**: ML Kit offers neither a runtime schema API nor function calling for Gemini Nano, so this package cannot bridge them; see [known limitations](#known-limitations-and-fallbacks). Gate these on capabilities.
+- **Structured outputs**: ML Kit offers no runtime schema API for Gemini Nano, so this package cannot bridge it; see [known limitations](#known-limitations-and-fallbacks).
+- **Tool calls**: supported on `onDeviceOnly` sessions when Gemini Nano reports experimental function calling (see [Tool Calls](#tool-calls)). Gate tools and structured output on capabilities.
 
 #### Windows
 
@@ -1045,12 +1089,9 @@ to another backend — the flutter_gemma bridge above being the obvious one.
   needs the model throws a `LocalAiUnavailableException` rather than
   crashing. Ship a bundled-model fallback for those users, or gate the
   feature.
-- **Android tool calls and structured output.** ML Kit's Prompt API has no
-  function-calling surface for Gemini Nano, and its structured output is
-  compiled from annotated Kotlin classes with KSP — there is no runtime
-  schema object for a Dart map to become. A prompt-woven emulation was tried
-  and rejected: Gemini Nano answered in prose instead of performing the call
-  often enough that the capability flag would have lied.
+- **Android structured output.** Dynamic Dart JSON schema generation is not
+  bridged. ML Kit function calling is available for tools on compatible
+  Gemini Nano 4 devices, with runtime capability detection.
 - **Windows tool calls.** Windows AI Foundry exposes no function-calling API.
 - **Web outside Chrome, and Chrome without the Prompt API.** The arm is the
   Prompt API; no other browser ships it, and Chrome exposes `LanguageModel`

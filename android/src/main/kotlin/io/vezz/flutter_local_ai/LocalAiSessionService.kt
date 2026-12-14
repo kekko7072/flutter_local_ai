@@ -6,6 +6,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
@@ -15,12 +17,22 @@ import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
-import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.content as firebaseContent
 import com.google.firebase.ai.type.generationConfig
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.common.ExperimentalGenAiApi
+import com.google.mlkit.genai.common.FunctionArgValue
 import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.Feature
+import com.google.mlkit.genai.prompt.GenerateContentRequest
+import com.google.mlkit.genai.prompt.FunctionCallPart
+import com.google.mlkit.genai.prompt.FunctionResponsePart
+import com.google.mlkit.genai.prompt.content as promptContent
+import com.google.mlkit.genai.schema.tools.FunctionDeclaration
+import com.google.mlkit.genai.schema.tools.FunctionSchema
+import com.google.mlkit.genai.schema.tools.FunctionType
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.SystemInstruction
 import com.google.mlkit.genai.prompt.GenerativeModel
@@ -39,7 +51,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Session half of the flutter_local_ai host, over ML Kit GenAI (Gemini Nano
@@ -52,8 +69,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * session id, and generation errors travel as tagged DATA events rather than
  * channel errors: a channel error would reach every session and lose the id.
  */
+@OptIn(ExperimentalGenAiApi::class)
 internal class LocalAiSessionService(
-  private val context: Context
+  private val context: Context,
+  private val toolRunner: LocalAiToolRunner? = null,
 ) : LocalAiService, EventChannel.StreamHandler {
 
   private companion object {
@@ -66,6 +85,7 @@ internal class LocalAiSessionService(
   }
 
   private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+  private val mainHandler = Handler(Looper.getMainLooper())
   private var eventSink: EventChannel.EventSink? = null
 
   @Volatile
@@ -87,6 +107,8 @@ internal class LocalAiSessionService(
     val systemInstruction: String?,
     val executionPolicy: LocalAiExecutionPolicy,
     val androidCloudModelName: String?,
+    val tools: List<FunctionDeclaration> = emptyList(),
+    val toolSpecs: List<ToolSpec> = emptyList(),
   ) {
     val transcript = StringBuilder()
     val images = mutableListOf<Bitmap>()
@@ -248,16 +270,17 @@ internal class LocalAiSessionService(
   }
 
   override fun getBackendInfo(callback: (Result<LocalAiBackendInfo>) -> Unit) {
-    callback(
+    scope.launch {
+      val toolCalling = runCatching {
+        toolRunner != null && client().getAvailableFeatures().contains(Feature.FUNCTION_CALLING)
+      }.getOrDefault(false)
+      callback(
       Result.success(
         LocalAiBackendInfo(
           backend = LocalAiBackend.ANDROID_ML_KIT_GEN_AI,
           platform = "android",
           apiName = "Google ML Kit GenAI (AICore)",
-          // Current ML Kit exposes tool declarations, but this plugin has no
-          // reliable typed Dart callback/result-reinjection loop yet. Do not
-          // advertise partial support that behaves differently from Apple.
-          supportsToolCalling = false,
+          supportsToolCalling = toolCalling,
           supportsStructuredOutput = false,
           supportsVision = true,
           supportsTokenCount = true,
@@ -269,7 +292,8 @@ internal class LocalAiSessionService(
           isConfigured = true,
         )
       )
-    )
+      )
+    }
   }
 
   override fun downloadFeature(callback: (Result<Unit>) -> Unit) {
@@ -452,22 +476,37 @@ internal class LocalAiSessionService(
   ) {
     val selection = try { androidSelection(executionPolicy, androidCloudModelName) }
       catch (e: Exception) { callback(Result.failure(e)); return }
-    if (!tools.isNullOrEmpty()) {
-      // Failing loudly beats advertising declarations without the reliable
-      // Dart callback/result-reinjection/cancellation loop Apple provides.
-      callback(
-        Result.failure(
-          FlutterError(
-            "TOOL_CALLING_UNSUPPORTED",
-            "Android tool calling is not bridged reliably yet. Check " +
-              "LocalAi.capabilities().supportsToolCalling before passing tools.",
-            null
-          )
-        )
-      )
+    if (!tools.isNullOrEmpty() && executionPolicy != LocalAiExecutionPolicy.ON_DEVICE_ONLY) {
+      callback(Result.failure(FlutterError("TOOL_CALLING_UNSUPPORTED",
+        "Android tools require onDeviceOnly routing.", null)))
       return
     }
+    if (!tools.isNullOrEmpty()) {
+      scope.launch {
+        try {
+          if (toolRunner == null || !client().getAvailableFeatures().contains(Feature.FUNCTION_CALLING)) {
+            throw FlutterError("TOOL_CALLING_UNSUPPORTED",
+              "This device does not offer Gemini Nano function calling.", null)
+          }
+          installSession(sessionId, executionPolicy, androidCloudModelName, temperature,
+            topK, topP, maxOutputTokens, systemInstruction, tools, selection, callback)
+        } catch (e: Exception) { callback(Result.failure(e)) }
+      }
+      return
+    }
+    installSession(sessionId, executionPolicy, androidCloudModelName, temperature,
+      topK, topP, maxOutputTokens, systemInstruction, emptyList(), selection, callback)
+  }
+
+  private fun installSession(
+    sessionId: Long, executionPolicy: LocalAiExecutionPolicy, androidCloudModelName: String?,
+    temperature: Double, topK: Long, topP: Double?, maxOutputTokens: Long?,
+    systemInstruction: String?, tools: List<ToolSpec>, selection: LocalAiModelSelection,
+    callback: (Result<LocalAiModelSelection>) -> Unit,
+  ) {
     try {
+      val declarations = tools.map { FunctionDeclaration(it.name, it.description,
+        functionSchema(JSONObject(it.parametersSchemaJson))) }
       val state = SessionState(
         temperature = temperature.toFloat(),
         topK = topK.toInt(),
@@ -478,6 +517,8 @@ internal class LocalAiSessionService(
         systemInstruction = systemInstruction,
         executionPolicy = executionPolicy,
         androidCloudModelName = androidCloudModelName,
+        tools = declarations,
+        toolSpecs = tools,
       )
       synchronized(sessionsLock) {
         sessions[sessionId]?.job?.cancel()
@@ -500,6 +541,100 @@ internal class LocalAiSessionService(
     } catch (e: Exception) {
       callback(Result.failure(e))
     }
+  }
+
+  override fun sessionFeatures(sessionId: Long, callback: (Result<List<String>>) -> Unit) {
+    try {
+      val state = requireSession(sessionId)
+      callback(Result.success(buildList {
+        add("snapshots")
+        add("compaction")
+        if (state.executionPolicy == LocalAiExecutionPolicy.ON_DEVICE_ONLY) add("prewarm")
+      }))
+    } catch (e: Exception) { callback(Result.failure(e)) }
+  }
+
+  override fun prewarmSession(
+    sessionId: Long, promptPrefix: String?, callback: (Result<Unit>) -> Unit
+  ) {
+    val state = try {
+      requireSession(sessionId).also {
+        requireIdle(it)
+        if (it.executionPolicy != LocalAiExecutionPolicy.ON_DEVICE_ONLY || promptPrefix != null) {
+          throw FlutterError("SESSION_FEATURE_UNSUPPORTED",
+            "Android supports prefix-free warmup only for onDeviceOnly sessions.", null)
+        }
+      }
+    } catch (e: Exception) { callback(Result.failure(e)); return }
+    state.job = scope.launch(start = CoroutineStart.LAZY) {
+      val result = runCatching { generationMutex.withLock { client().warmup() } }
+      callback(result)
+    }
+    state.job!!.start()
+  }
+
+  // Versioned host transcript, not the experimental ML Kit session/KV cache.
+  internal fun snapshotConfiguration(state: SessionState): String = JSONArray(listOf(
+    state.executionPolicy.name, state.androidCloudModelName, state.systemInstruction,
+    state.temperature, state.topK, state.topP, state.maxOutputTokens,
+    state.toolSpecs.map { listOf(it.name, it.description, it.parametersSchemaJson) },
+  )).toString()
+
+  private fun requireSettled(state: SessionState) {
+    requireIdle(state)
+    if (state.images.isNotEmpty() || state.transcript.length != state.turnStart) {
+      throw FlutterError("SESSION_HAS_PENDING_INPUT",
+        "Generate or discard the pending turn before managing history.", null)
+    }
+  }
+
+  internal fun exportState(state: SessionState): String {
+    requireSettled(state)
+    return JSONObject().put("version", 1).put("backend", "android-mlkit")
+      .put("configuration", snapshotConfiguration(state))
+      .put("transcript", state.transcript.toString()).toString()
+  }
+
+  internal fun restoreState(state: SessionState, snapshot: String) {
+    requireSettled(state)
+    if (state.transcript.isNotEmpty()) {
+      throw FlutterError("SESSION_NOT_EMPTY", "Restore requires a fresh session.", null)
+    }
+    val text = try {
+      val data = JSONObject(snapshot)
+      if (data.get("version") != 1 || data.getString("backend") != "android-mlkit" ||
+          data.getString("configuration") != snapshotConfiguration(state) ||
+          data.get("transcript") !is String) {
+        throw IllegalArgumentException("Incompatible snapshot")
+      }
+      data.getString("transcript")
+    } catch (e: Exception) {
+      throw FlutterError("INVALID_SESSION_SNAPSHOT",
+        "Snapshot is invalid or does not match this backend and session configuration.", null)
+    }
+    // Validate everything before changing state.
+    state.transcript.append(text)
+    state.turnStart = state.transcript.length
+  }
+
+  internal fun compactState(state: SessionState, summary: String) {
+    requireSettled(state)
+    if (summary.isBlank()) throw FlutterError("INVALID_SUMMARY", "Summary must not be empty.", null)
+    state.transcript.clear()
+    state.transcript.append("Conversation summary:\n").append(summary).append("\n\n")
+    state.turnStart = state.transcript.length
+  }
+
+  override fun exportSession(sessionId: Long, callback: (Result<String>) -> Unit) {
+    callback(runCatching { exportState(requireSession(sessionId)) })
+  }
+
+  override fun restoreSession(sessionId: Long, snapshot: String, callback: (Result<Unit>) -> Unit) {
+    callback(runCatching { restoreState(requireSession(sessionId), snapshot) })
+  }
+
+  override fun compactSession(sessionId: Long, summary: String, callback: (Result<Unit>) -> Unit) {
+    callback(runCatching { compactState(requireSession(sessionId), summary) })
   }
 
   override fun addQueryChunk(
@@ -536,7 +671,9 @@ internal class LocalAiSessionService(
   }
 
   private fun requireIdle(state: SessionState) {
-    if (state.job?.isActive == true) {
+    // Cancellation is not completion: a handler can still be rewinding the
+    // transcript while the job is no longer active.
+    if (state.job?.isCompleted == false) {
       throw FlutterError("SESSION_BUSY", "This session is already generating.", null)
     }
   }
@@ -575,6 +712,7 @@ internal class LocalAiSessionService(
         text(prompt)
       }.build()
       generateContentRequest(content) {
+        if (state.tools.isNotEmpty()) setTools(state.tools)
         if (nativeSystem) systemInstruction = SystemInstruction(instruction)
         temperature = options.temperature
         topK = options.topK
@@ -582,6 +720,87 @@ internal class LocalAiSessionService(
         options.maxOutputTokens?.let { maxOutputTokens = it }
       }
     }
+
+  private fun functionSchema(json: JSONObject): FunctionSchema {
+    val type = when (json.optString("type", if (json.has("enum")) "string" else "object")) {
+      "object" -> FunctionType.OBJECT
+      "array" -> FunctionType.ARRAY
+      "string" -> FunctionType.STRING
+      "integer" -> FunctionType.INTEGER
+      "number" -> FunctionType.NUMBER
+      "boolean" -> FunctionType.BOOLEAN
+      else -> throw FlutterError("TOOL_DEFINITION_INVALID", "Unsupported tool parameter type.", null)
+    }
+    val fields = json.optJSONObject("properties")
+    val properties = if (fields == null) emptyMap() else fields.keys().asSequence().associateWith {
+      functionSchema(fields.getJSONObject(it))
+    }
+    val required = json.optJSONArray("required")?.let { list ->
+      (0 until list.length()).map { list.getString(it) }
+    } ?: emptyList()
+    val enums = json.optJSONArray("enum")?.let { list ->
+      (0 until list.length()).map { list.getString(it) }
+    } ?: emptyList()
+    val items = json.optJSONObject("items")?.let(::functionSchema)
+    return FunctionSchema(type = type, description = json.optString("description"),
+      properties = properties, required = required, enum = enums, items = items,
+      minItems = if (json.has("minItems")) json.getLong("minItems") else null,
+      maxItems = if (json.has("maxItems")) json.getLong("maxItems") else null)
+  }
+
+  private fun argumentValue(value: FunctionArgValue): Any = when (value) {
+    is FunctionArgValue.StringValue -> value.value
+    is FunctionArgValue.IntValue -> value.value
+    is FunctionArgValue.LongValue -> value.value
+    is FunctionArgValue.DoubleValue -> value.value
+    is FunctionArgValue.BoolValue -> value.value
+    is FunctionArgValue.ListValue -> value.values.map(::argumentValue)
+    is FunctionArgValue.MapValue -> value.map.mapValues { argumentValue(it.value) }
+  }
+
+  private suspend fun callDartTool(sessionId: Long, name: String, arguments: String): String? =
+    suspendCancellableCoroutine { continuation ->
+      mainHandler.post {
+        if (continuation.isActive) toolRunner!!.onToolCall(sessionId, name, arguments) { result ->
+          result.fold(
+            onSuccess = { if (continuation.isActive) continuation.resume(it) },
+            onFailure = { if (continuation.isActive) continuation.resumeWithException(it) },
+          )
+        }
+      }
+    }
+
+  private suspend fun generateWithTools(
+    sessionId: Long, state: SessionState, overrides: GenerationOverrides?
+  ): String {
+    var request = buildRequest(state, overrides)
+    val history = request.contents.toMutableList()
+    repeat(8) {
+      val response = client().generateContent(request)
+      val candidate = response.candidates.firstOrNull()
+      val calls = candidate?.functionCalls.orEmpty()
+      if (calls.isEmpty()) return candidate?.text.orEmpty()
+      val parts = calls.map { call ->
+        val result = if (state.tools.any { it.name == call.name }) {
+          callDartTool(sessionId, call.name,
+            JSONObject(call.arguments.mapValues { argumentValue(it.value) }).toString())
+        } else "{\"error\":\"Unknown tool\"}"
+        FunctionResponsePart(call.id, call.name, mapOf("result" to (result ?: "null")))
+      }
+      history.add(promptContent(Content.Role.MODEL) { calls.forEach { addPart(FunctionCallPart(it)) } })
+      history.add(promptContent(Content.Role.USER) { parts.forEach { addPart(it) } })
+      request = GenerateContentRequest.Builder(history).apply {
+        systemInstruction = request.systemInstruction
+        setTools(state.tools)
+        val options = EffectiveOptions(state, overrides)
+        temperature = options.temperature
+        topK = options.topK
+        options.topP?.let { topP = it }
+        options.maxOutputTokens?.let { maxOutputTokens = it }
+      }.build()
+    }
+    throw FlutterError("TOOL_CALL_LIMIT", "The model exceeded eight tool rounds.", null)
+  }
 
   /** Records the model's turn and clears the consumed image, so the next
    *  turn starts from a clean multimodal slate. */
@@ -636,7 +855,7 @@ internal class LocalAiSessionService(
     val instruction = state.systemInstruction
     val prompt = if (instruction.isNullOrEmpty()) state.transcript.toString()
       else instruction + "\n\n" + state.transcript.toString()
-    val input = content {
+    val input = firebaseContent {
       state.images.forEach { image(it) }
       text(prompt)
     }
@@ -686,8 +905,9 @@ internal class LocalAiSessionService(
         val result = generationMutex.withLock {
           try {
             if (state.executionPolicy == LocalAiExecutionPolicy.ON_DEVICE_ONLY) {
-              val response = client().generateContent(buildRequest(state, overrides))
-              val text = response.candidates.firstOrNull()?.text.orEmpty()
+              val text = if (state.tools.isNotEmpty()) generateWithTools(sessionId, state, overrides)
+                else client().generateContent(buildRequest(state, overrides))
+                  .candidates.firstOrNull()?.text.orEmpty()
               commitTurn(state, text)
               LocalAiGenerationResult(
                 text = text,
@@ -733,11 +953,17 @@ internal class LocalAiSessionService(
         generationMutex.withLock {
           try {
             if (state.executionPolicy == LocalAiExecutionPolicy.ON_DEVICE_ONLY) {
-              client().generateContentStream(buildRequest(state, overrides)).collect { chunk ->
-                val piece = chunk.candidates.firstOrNull()?.text.orEmpty()
-                if (piece.isNotEmpty()) {
-                  generated.append(piece)
-                  postToken(sessionId, piece)
+              if (state.tools.isNotEmpty()) {
+                val answer = generateWithTools(sessionId, state, overrides)
+                generated.append(answer)
+                if (answer.isNotEmpty()) postToken(sessionId, answer)
+              } else {
+                client().generateContentStream(buildRequest(state, overrides)).collect { chunk ->
+                  val piece = chunk.candidates.firstOrNull()?.text.orEmpty()
+                  if (piece.isNotEmpty()) {
+                    generated.append(piece)
+                    postToken(sessionId, piece)
+                  }
                 }
               }
               commitTurn(state, generated.toString())
@@ -805,7 +1031,7 @@ internal class LocalAiSessionService(
     }
     // Nothing decoding: no stream to close and no turn to settle. Safe to
     // call, and it stays a no-op rather than posting a second DONE.
-    if (job == null || !job.isActive) {
+    if (job == null || job.isCompleted) {
       callback(Result.success(Unit))
       return
     }

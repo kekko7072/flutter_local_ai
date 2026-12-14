@@ -566,6 +566,12 @@ interface LocalAiService {
    */
   fun createSession(sessionId: Long, executionPolicy: LocalAiExecutionPolicy, androidCloudModelName: String?, temperature: Double, topK: Long, topP: Double?, maxOutputTokens: Long?, systemInstruction: String?, tools: List<ToolSpec>?, guardrails: String?, callback: (Result<LocalAiModelSelection>) -> Unit)
   fun closeSession(sessionId: Long, callback: (Result<Unit>) -> Unit)
+  /** Session-specific maintenance capabilities, including routing limits. */
+  fun sessionFeatures(sessionId: Long, callback: (Result<List<String>>) -> Unit)
+  fun prewarmSession(sessionId: Long, promptPrefix: String?, callback: (Result<Unit>) -> Unit)
+  fun exportSession(sessionId: Long, callback: (Result<String>) -> Unit)
+  fun restoreSession(sessionId: Long, snapshot: String, callback: (Result<Unit>) -> Unit)
+  fun compactSession(sessionId: Long, summary: String, callback: (Result<Unit>) -> Unit)
   fun addQueryChunk(sessionId: Long, text: String, callback: (Result<Unit>) -> Unit)
   fun addImage(sessionId: Long, imageBytes: ByteArray, callback: (Result<Unit>) -> Unit)
   fun generateResponse(sessionId: Long, overrides: GenerationOverrides?, callback: (Result<LocalAiGenerationResult>) -> Unit)
@@ -768,6 +774,106 @@ interface LocalAiService {
             val args = message as List<Any?>
             val sessionIdArg = args[0] as Long
             api.closeSession(sessionIdArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.sessionFeatures$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionIdArg = args[0] as Long
+            api.sessionFeatures(sessionIdArg) { result: Result<List<String>> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(LocalAiPigeonPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.prewarmSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionIdArg = args[0] as Long
+            val promptPrefixArg = args[1] as String?
+            api.prewarmSession(sessionIdArg, promptPrefixArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.exportSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionIdArg = args[0] as Long
+            api.exportSession(sessionIdArg) { result: Result<String> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(LocalAiPigeonPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.restoreSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionIdArg = args[0] as Long
+            val snapshotArg = args[1] as String
+            api.restoreSession(sessionIdArg, snapshotArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(LocalAiPigeonPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_local_ai.LocalAiService.compactSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionIdArg = args[0] as Long
+            val summaryArg = args[1] as String
+            api.compactSession(sessionIdArg, summaryArg) { result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(LocalAiPigeonPigeonUtils.wrapError(error))

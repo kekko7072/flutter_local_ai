@@ -26,6 +26,7 @@ android: const LocalAiAndroidConfiguration(
 Firebase Android has no default cloud model. Missing model configuration is
 `ANDROID_CLOUD_MODEL_REQUIRED`; missing Firebase initialization is
 `FIREBASE_AI_NOT_CONFIGURED`. Android hybrid is experimental and the vendor
-API is single-turn; flutter_local_ai replays its transcript. Function calling
-remains unsupported because tools do not provide Apple-equivalent local
-callback and reinjection semantics.
+API is single-turn; flutter_local_ai replays its transcript. Hybrid and cloud
+sessions reject tools (`TOOL_CALLING_UNSUPPORTED`); Dart tools run only on
+`onDeviceOnly` sessions whose device reports ML Kit's experimental
+`FUNCTION_CALLING` feature.

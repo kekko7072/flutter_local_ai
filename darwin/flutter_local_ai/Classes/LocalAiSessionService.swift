@@ -77,8 +77,15 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
     /// needs no metadata, so it may stay typed; value types are boxed.
     @available(iOS 26.0, macOS 26.0, *)
     private final class SessionState {
-      let session: LanguageModelSession
+      var session: LanguageModelSession
       let selection: LocalAiModelSelection
+      let configuration: String
+      // Value-type FoundationModels storage remains boxed for pre-26 OS safety.
+      let initialTranscriptBox: Any
+      private let rebuildBox: Any
+      func rebuild(_ transcript: Transcript) -> LanguageModelSession {
+        (rebuildBox as! (Transcript) -> LanguageModelSession)(transcript)
+      }
       /// `GenerationOptions`, boxed: see the class comment.
       private let optionsBox: Any
       var options: GenerationOptions {
@@ -105,9 +112,14 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
         temperature: Double?,
         topK: Int?,
         topP: Double?,
-        maxOutputTokens: Int?
+        maxOutputTokens: Int?,
+        configuration: String,
+        rebuild: @escaping (Transcript) -> LanguageModelSession
       ) {
         self.session = session
+        self.configuration = configuration
+        self.initialTranscriptBox = session.transcript
+        self.rebuildBox = rebuild
         self.selection = selection
         self.optionsBox = options
         self.temperature = temperature
@@ -632,6 +644,8 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
       let instructions = (systemInstruction?.isEmpty == false) ? systemInstruction : nil
       let session: LanguageModelSession
       let selection: LocalAiModelSelection
+      let rebuild: (Transcript) -> LanguageModelSession
+      let configuration: String
       do {
         selection = try Self.selection(for: executionPolicy)
         // Tools bind at construction: FoundationModels cannot add them to a
@@ -643,6 +657,7 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
         case .onDevice:
           let model = SystemLanguageModel(guardrails: guardrails == "permissive"
             ? .permissiveContentTransformations : .default)
+          rebuild = { LanguageModelSession(model: model, tools: bound, transcript: $0) }
           session = bound.isEmpty
             ? LanguageModelSession(
               model: model, instructions: instructions)
@@ -658,6 +673,7 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
                 details: nil)
             }
             let model = PrivateCloudComputeLanguageModel()
+            rebuild = { LanguageModelSession(model: model, tools: bound, transcript: $0) }
             session = bound.isEmpty
               ? LanguageModelSession(model: model, instructions: instructions)
               : LanguageModelSession(
@@ -674,6 +690,13 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
             message: "Apple cannot create an Android Firebase AI Logic model.",
             details: nil)
         }
+        let signature: [Any] = [
+          String(describing: executionPolicy), String(describing: selection.executionLocation),
+          temperature, topK, topP as Any? ?? NSNull(), maxOutputTokens as Any? ?? NSNull(),
+          systemInstruction as Any? ?? NSNull(), guardrails as Any? ?? NSNull(),
+          (tools ?? []).map { [$0.name, $0.description, $0.parametersSchemaJson] },
+        ]
+        configuration = String(decoding: try JSONSerialization.data(withJSONObject: signature), as: UTF8.self)
       } catch {
         if error is PigeonError {
           completion(.failure(error))
@@ -695,7 +718,9 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
         temperature: positiveTemperature,
         topK: topK > 0 ? Int(topK) : nil,
         topP: topP,
-        maxOutputTokens: maxTokens)
+        maxOutputTokens: maxTokens,
+        configuration: configuration,
+        rebuild: rebuild)
       sessionsLock.lock()
       // Replace any session already at this id, cancelling its in-flight work.
       (sessions[sessionId] as? SessionState)?.task?.cancel()
@@ -722,6 +747,133 @@ class LocalAiSessionService: NSObject, LocalAiService, FlutterStreamHandler {
     // alone is silent to Dart and would leave a consumer hanging.
     if removed != nil { postDone(sessionId) }
     completion(.success(()))
+  }
+
+  // MARK: - Session maintenance
+
+  #if canImport(FoundationModels)
+    @available(iOS 26.0, macOS 26.0, *)
+    private func maintenanceState(_ sessionId: Int64, settled: Bool = false) throws -> SessionState {
+      guard let state = state(for: sessionId) else { throw Self.sessionMissingError(sessionId) }
+      guard state.activeTurn == nil && !state.session.isResponding else {
+        throw Self.sessionBusyError
+      }
+      if settled && (!state.pendingText.isEmpty || !state.pendingImages.isEmpty) {
+        throw PigeonError(code: "SESSION_HAS_PENDING_INPUT",
+          message: "Generate or discard the pending turn before managing history.", details: nil)
+      }
+      return state
+    }
+  #endif
+
+  func sessionFeatures(sessionId: Int64, completion: @escaping (Result<[String], Error>) -> Void) {
+    #if canImport(FoundationModels)
+      guard #available(iOS 26.0, macOS 26.0, *) else {
+        // Feature discovery is deliberately non-throwing for an OS that
+        // cannot create Foundation Models sessions. Match other hosts by
+        // reporting no optional maintenance capabilities.
+        completion(.success([]))
+        return
+      }
+      guard state(for: sessionId) != nil else {
+        completion(.failure(Self.sessionMissingError(sessionId)))
+        return
+      }
+        completion(.success(["prewarm", "promptPrefix", "snapshots", "compaction"]))
+        return
+    #endif
+    completion(.success([]))
+  }
+
+  func prewarmSession(sessionId: Int64, promptPrefix: String?,
+    completion: @escaping (Result<Void, Error>) -> Void) {
+    #if canImport(FoundationModels)
+      if #available(iOS 26.0, macOS 26.0, *) {
+        do {
+          let state = try maintenanceState(sessionId)
+          state.session.prewarm(promptPrefix: promptPrefix.map { Prompt($0) })
+          completion(.success(()))
+        } catch { completion(.failure(error)) }
+        return
+      }
+    #endif
+    completion(.failure(Self.osTooOldError()))
+  }
+
+  func exportSession(sessionId: Int64, completion: @escaping (Result<String, Error>) -> Void) {
+    #if canImport(FoundationModels)
+      if #available(iOS 26.0, macOS 26.0, *) {
+        do {
+          let state = try maintenanceState(sessionId, settled: true)
+          let transcript = try JSONEncoder().encode(state.session.transcript)
+          let envelope: [String: Any] = [
+            "version": 1, "backend": "apple-foundation-models",
+            "configuration": state.configuration,
+            "transcript": String(decoding: transcript, as: UTF8.self),
+          ]
+          let data = try JSONSerialization.data(withJSONObject: envelope)
+          completion(.success(String(decoding: data, as: UTF8.self)))
+        } catch { completion(.failure(error)) }
+        return
+      }
+    #endif
+    completion(.failure(Self.osTooOldError()))
+  }
+
+  func restoreSession(sessionId: Int64, snapshot: String,
+    completion: @escaping (Result<Void, Error>) -> Void) {
+    #if canImport(FoundationModels)
+      if #available(iOS 26.0, macOS 26.0, *) {
+        do {
+          let state = try maintenanceState(sessionId, settled: true)
+          let initial = state.initialTranscriptBox as! Transcript
+          guard state.session.transcript == initial else {
+            throw PigeonError(code: "SESSION_NOT_EMPTY", message: "Restore requires a fresh session.", details: nil)
+          }
+          let transcript: Transcript
+          do {
+            guard let data = try JSONSerialization.jsonObject(with: Data(snapshot.utf8)) as? [String: Any],
+              data["version"] as? Int == 1,
+              data["backend"] as? String == "apple-foundation-models",
+              data["configuration"] as? String == state.configuration,
+              let encoded = data["transcript"] as? String else {
+              throw CocoaError(.coderReadCorrupt)
+            }
+            transcript = try JSONDecoder().decode(Transcript.self, from: Data(encoded.utf8))
+          } catch {
+            throw PigeonError(code: "INVALID_SESSION_SNAPSHOT",
+              message: "Snapshot is invalid or does not match this backend and session configuration.", details: nil)
+          }
+          // Reuse the selected model, guardrails and newly bound Dart callbacks.
+          state.session = state.rebuild(transcript)
+          completion(.success(()))
+        } catch { completion(.failure(error)) }
+        return
+      }
+    #endif
+    completion(.failure(Self.osTooOldError()))
+  }
+
+  func compactSession(sessionId: Int64, summary: String,
+    completion: @escaping (Result<Void, Error>) -> Void) {
+    #if canImport(FoundationModels)
+      if #available(iOS 26.0, macOS 26.0, *) {
+        do {
+          let state = try maintenanceState(sessionId, settled: true)
+          guard !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw PigeonError(code: "INVALID_SUMMARY", message: "Summary must not be empty.", details: nil)
+          }
+          let initial = state.initialTranscriptBox as! Transcript
+          let summaryEntry = Transcript.Entry.prompt(Transcript.Prompt(segments: [
+            .text(Transcript.TextSegment(content: "Conversation summary:\n" + summary))
+          ]))
+          state.session = state.rebuild(Transcript(entries: Array(initial) + [summaryEntry]))
+          completion(.success(()))
+        } catch { completion(.failure(error)) }
+        return
+      }
+    #endif
+    completion(.failure(Self.osTooOldError()))
   }
 
   func addQueryChunk(
