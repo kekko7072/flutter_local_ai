@@ -1,3 +1,12 @@
+## 0.6.1
+
+* Apple: map `ON_DEVICE_MODEL_UNAVAILABLE` from model and session creation to
+  `LocalAiUnavailableException`, using the current availability status. If the
+  status probe says `available`, report `unavailableOther` for the failed
+  creation. The native error message is preserved.
+* Keep `EXECUTION_POLICY_UNSUPPORTED` mapped to
+  `LocalAiUnsupportedException`.
+
 ## 0.6.0
 
 * Add session prewarming, opaque snapshot export/restore, and explicit

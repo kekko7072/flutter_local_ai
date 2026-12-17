@@ -72,6 +72,10 @@ The default remains `onDeviceOnly`; `preferOnDevice` falls back to PCC only
 after the on-device model is unavailable and exposes that choice through
 `fallbackUsed`, `executionLocation`, and `provider`. Native structured
 streaming remains a follow-up. The
+on-device model can become unavailable between a readiness check and model or
+session creation. Apple reports that failure as `LocalAiUnavailableException`
+with a fresh availability status; a fresh `available` result is reported as
+`unavailableOther` because creation failed.
 OS 27 image branch requires Swift 6.4+ with a matching SDK, then runtime
 iOS/macOS 27; running OS 27 alone with an older build does not enable vision.
 See [Apple's updates](https://developer.apple.com/documentation/updates/foundationmodels)

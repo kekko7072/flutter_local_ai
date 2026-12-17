@@ -294,18 +294,28 @@ class NativeLocalAiHost
     }
   }
 
-  static Future<T> _policyCall<T>(Future<T> call) => call.catchError(
-    (Object error) {
-      final platform = error as PlatformException;
-      throw LocalAiUnsupportedException(
-        'executionPolicy',
-        platform.message ?? 'This execution policy is not supported.',
-      );
-    },
-    test: (error) =>
-        error is PlatformException &&
-        error.code == 'EXECUTION_POLICY_UNSUPPORTED',
-  );
+  Future<T> _policyCall<T>(Future<T> call) async {
+    try {
+      return await call;
+    } on PlatformException catch (error) {
+      if (error.code == 'EXECUTION_POLICY_UNSUPPORTED') {
+        throw LocalAiUnsupportedException(
+          'executionPolicy',
+          error.message ?? 'This execution policy is not supported.',
+        );
+      }
+      if (error.code == 'ON_DEVICE_MODEL_UNAVAILABLE') {
+        final status = await checkAvailability();
+        throw LocalAiUnavailableException(
+          status == LocalAiAvailability.available
+              ? LocalAiAvailability.unavailableOther
+              : status,
+          error.message ?? 'The on-device Apple model is unavailable.',
+        );
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<void> closeSession(int sessionId) async {

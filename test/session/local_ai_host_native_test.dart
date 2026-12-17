@@ -80,6 +80,92 @@ void main() {
             const StandardMessageCodec().encodeMessage([code, 'msg', details]),
       );
 
+  void answerAvailability(
+    wire.AvailabilityStatus status,
+  ) => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMessageHandler(
+        'dev.flutter.pigeon.flutter_local_ai.LocalAiService.checkAvailability',
+        (_) async => wire.LocalAiService.pigeonChannelCodec.encodeMessage([
+          status,
+        ]),
+      );
+
+  group('model creation errors', () {
+    tearDown(() {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      for (final method in [
+        'createModel',
+        'createSession',
+        'checkAvailability',
+      ]) {
+        messenger.setMockMessageHandler(
+          'dev.flutter.pigeon.flutter_local_ai.LocalAiService.$method',
+          null,
+        );
+      }
+    });
+
+    test(
+      'createModel maps Apple unavailability to the current status',
+      () async {
+        failWith('ON_DEVICE_MODEL_UNAVAILABLE', method: 'createModel');
+        answerAvailability(wire.AvailabilityStatus.unavailableDisabled);
+
+        await expectLater(
+          NativeLocalAiHost().createModel(supportImage: false),
+          throwsA(
+            isA<LocalAiUnavailableException>()
+                .having(
+                  (e) => e.status,
+                  'status',
+                  LocalAiAvailability.unavailableDisabled,
+                )
+                .having((e) => e.message, 'message', 'msg'),
+          ),
+        );
+      },
+    );
+
+    test(
+      'createSession maps Apple unavailability when status is available',
+      () async {
+        failWith('ON_DEVICE_MODEL_UNAVAILABLE', method: 'createSession');
+        answerAvailability(wire.AvailabilityStatus.available);
+
+        await expectLater(
+          NativeLocalAiHost().createSession(
+            sessionId: 3,
+            temperature: 0.7,
+            topK: 40,
+          ),
+          throwsA(
+            isA<LocalAiUnavailableException>()
+                .having(
+                  (e) => e.status,
+                  'status',
+                  LocalAiAvailability.unavailableOther,
+                )
+                .having((e) => e.message, 'message', 'msg'),
+          ),
+        );
+      },
+    );
+
+    test('execution policy errors still map to unsupported', () async {
+      failWith('EXECUTION_POLICY_UNSUPPORTED', method: 'createModel');
+
+      await expectLater(
+        NativeLocalAiHost().createModel(supportImage: false),
+        throwsA(
+          isA<LocalAiUnsupportedException>()
+              .having((e) => e.capability, 'capability', 'executionPolicy')
+              .having((e) => e.message, 'message', 'msg'),
+        ),
+      );
+    });
+  });
+
   test('SESSION_BUSY maps to LocalAiSessionBusyException', () async {
     failWith('SESSION_BUSY');
     await expectLater(

@@ -187,7 +187,7 @@ or add it to `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  flutter_local_ai: ^0.6.0
+  flutter_local_ai: ^0.6.1
 ```
 
 ### Upgrading to 0.5.0

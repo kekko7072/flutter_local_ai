@@ -34,6 +34,9 @@ local and cloud tokenizers differ. Test app logic with `FakeLocalAiHost` and
 configure `policySelections`; assert policy, fallback, provider, and response
 location. Catch `LocalAiGenerationException` and branch on stable `errorCode`,
 not message text.
+On Apple, model or session creation can throw `LocalAiUnavailableException`
+if the on-device model becomes unavailable after a readiness check. Use its
+`status` to decide whether to retry or offer another backend.
 
 
 Session maintenance is optional: query `await session.features()`. Android and
