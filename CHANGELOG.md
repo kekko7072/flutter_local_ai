@@ -1,4 +1,4 @@
-## Unreleased
+## 0.6.2
 
 * Windows: report the provider as `Windows AI language model` instead of
   `Windows AI Foundry (Phi Silica)`. Microsoft is replacing Phi Silica with
