@@ -1,5 +1,5 @@
-# Resolves the C++/WinRT projection that reaches Windows AI Foundry (Phi
-# Silica) through the Windows App SDK, so that a plain `flutter build windows`
+# Resolves the C++/WinRT projection that reaches the Windows system
+# language model through the Windows App SDK, so that a plain `flutter build windows`
 # compiles the Windows AI arm without the host app touching CMake.
 #
 # Included from CMakeLists.txt. Sets, in the including scope:

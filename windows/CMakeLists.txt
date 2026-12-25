@@ -18,7 +18,7 @@ target_compile_features(${PLUGIN_NAME} PUBLIC cxx_std_20)
 # <windows.h> would otherwise define min/max macros over the std:: ones.
 target_compile_definitions(${PLUGIN_NAME} PRIVATE NOMINMAX)
 
-# Windows AI Foundry (Phi Silica) is reached through the Windows App SDK's
+# The Windows system language model is reached through the Windows App SDK's
 # C++/WinRT projection. cmake/windows_ai.cmake resolves that projection — an
 # explicit directory, the NuGet cache, or a download plus cppwinrt.exe — and
 # reports the outcome in FLUTTER_LOCAL_AI_WINDOWS_AI_ENABLED. Under the

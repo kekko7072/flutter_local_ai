@@ -373,9 +373,15 @@ automated by a plugin:
   plain `flutter run` therefore reports `unavailableOther`, and
   `LocalAi.availabilityReason()` names the activation failure.
 - **Windows App Runtime.** Framework-dependent MSIX pulls it in; otherwise
-  install it from Microsoft's runtime installer. The stable channel also
-  needs a Limited Access Feature token from Microsoft for Phi Silica; the
-  experimental channel does not.
+  install it from Microsoft's runtime installer. Windows App SDK 2.6.4 and
+  later need no Limited Access Feature token; earlier stable releases do for
+  Phi Silica.
+- **The model can change.** Microsoft is
+  [replacing Phi Silica with Aion Instruct](https://learn.microsoft.com/en-us/windows/ai/apis/phi-silica)
+  (Insider builds from December 2026, retail from January 2027), and Windows
+  decides which one is active. The plugin reports the provider as
+  `Windows AI language model` and does not say which model answered, so test
+  your prompts against both.
 
 [Microsoft's setup guide](https://learn.microsoft.com/en-us/windows/ai/apis/get-started)
 and [troubleshooting page](https://learn.microsoft.com/en-us/windows/ai/apis/troubleshooting)
