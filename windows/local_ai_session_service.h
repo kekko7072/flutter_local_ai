@@ -21,8 +21,8 @@
 
 namespace flutter_local_ai {
 
-// Session half of the flutter_local_ai host on Windows, over Windows AI
-// Foundry (Phi Silica).
+// Session half of the flutter_local_ai host on Windows, over the
+// Windows AI language model (Phi Silica, being replaced by Aion Instruct).
 //
 // Windows AI is compile-gated behind WINDOWS_AI_AVAILABLE. The build resolves
 // the Windows App SDK's C++/WinRT projection itself (see

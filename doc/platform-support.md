@@ -113,9 +113,12 @@ Windows is gated by Microsoft at runtime far more than at build time. Phi
 Silica needs a Copilot+ PC (NPU) or, with Developer Mode and the vendor's
 latest driver, an NVIDIA RTX 30+ / AMD Radeon GPU; Windows 11 25H2 (build
 26200.7309) or later; and a process with package identity that declares the
-`systemAIModels` capability — an unpackaged `flutter run` is refused. The
-stable Windows App SDK channel additionally requires a Limited Access Feature
-token from Microsoft for Phi Silica; the experimental channel does not. A
+`systemAIModels` capability — an unpackaged `flutter run` is refused. Windows
+App SDK 2.6.4 and later need no Limited Access Feature token; earlier stable
+releases do for Phi Silica. Microsoft is replacing Phi Silica with Aion
+Instruct (Insider builds from December 2026, retail from January 2027) and
+Windows picks the active model, so the provider is reported as
+`Windows AI language model`, never as a specific model. A
 Copilot+ label or a Windows version check alone does not establish readiness,
 which is why `LocalAi.availabilityReason()` reports the actual activation
 failure (typically "Class not registered" when the Windows App Runtime is

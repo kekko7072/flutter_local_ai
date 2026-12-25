@@ -1,3 +1,10 @@
+## Unreleased
+
+* Windows: report the provider as `Windows AI language model` instead of
+  `Windows AI Foundry (Phi Silica)`. Microsoft is replacing Phi Silica with
+  Aion Instruct, and Windows decides which model is active.
+* Docs: Windows App SDK 2.6.4 and later need no Limited Access Feature token.
+
 ## 0.6.1
 
 * Apple: map `ON_DEVICE_MODEL_UNAVAILABLE` from model and session creation to

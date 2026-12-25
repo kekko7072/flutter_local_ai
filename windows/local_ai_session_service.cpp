@@ -37,6 +37,10 @@ using flutter_local_ai_pigeon::LocalAiPrivateCloudAvailability;
 
 constexpr char kEventChannel[] = "flutter_local_ai_events";
 
+// Windows decides which model answers (Phi Silica, or its successor Aion
+// Instruct), so the provider is never named after one of them.
+constexpr char kProviderName[] = "Windows AI language model";
+
 FlutterError SessionMissing(int64_t session_id) {
   return FlutterError(
       "SESSION_NOT_FOUND",
@@ -316,7 +320,7 @@ void LocalAiSessionService::CreateModel(
   }
 #if WINDOWS_AI_AVAILABLE
   result(LocalAiModelSelection(LocalAiExecutionLocation::kOnDevice,
-                               "Windows AI Foundry (Phi Silica)", false));
+                               kProviderName, false));
 #else
   result(NotConfigured());
 #endif
@@ -368,7 +372,7 @@ void LocalAiSessionService::CreateSession(
 
   sessions_[session_id] = std::move(state);
   result(LocalAiModelSelection(LocalAiExecutionLocation::kOnDevice,
-                               "Windows AI Foundry (Phi Silica)", false));
+                               kProviderName, false));
 }
 
 void LocalAiSessionService::CloseSession(
@@ -536,7 +540,7 @@ void LocalAiSessionService::GenerateResponse(
     } else {
       result(flutter_local_ai_pigeon::LocalAiGenerationResult(
           response.value(), LocalAiExecutionLocation::kOnDevice,
-          "Windows AI Foundry (Phi Silica)"));
+          kProviderName));
     }
   });
 }
