@@ -10,6 +10,9 @@ on:
   # landing here. A daily run finds that out before a consumer does.
   schedule:
     - cron: "17 5 * * *"
+    # The Apple builds use the pinned SDK, so only a runner image update can
+    # break them between commits: once a week is enough for that.
+    - cron: "17 11 * * 1"
 
 # A superseded run on the same branch has nothing left to tell us.
 concurrency:
@@ -254,12 +257,20 @@ jobs:
   # darwin/flutter_local_ai.podspec (CocoaPods). Nothing on the Linux legs
   # compiles Swift, so this job builds for macOS and the iOS simulator both
   # ways. Compilation only: the runner has no Apple Intelligence.
+  #
+  # Hosted macOS runners are scarce: with all four legs queued at once, some
+  # were never given a runner ("not acquired by Runner of type hosted") and
+  # main went red with nothing broken. Two at a time asks for fewer, and the
+  # daily schedule skips this job (the weekly one runs it). That lowers the
+  # exposure to capacity limits; it cannot guarantee a runner.
   apple:
     name: Apple build (${{ matrix.platform }}, ${{ matrix.integration }})
+    if: github.event_name != 'schedule' || github.event.schedule == '17 11 * * 1'
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         platform: [macos, ios]
         integration: [swiftpm, cocoapods]
